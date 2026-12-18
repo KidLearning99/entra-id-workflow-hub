@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Code2, Copy, Check, Download } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Code2, Copy, Check, Download, KeyRound, ShieldCheck } from 'lucide-react';
 
 function buildCa01PacClient(cfg) {
   const excludeGroups = [cfg.breakGlassGroupId];
@@ -68,6 +68,14 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
   return { graphJson, powershell, terraform };
 }
 
+function extractGraphScopes(scriptText) {
+  if (!scriptText) return [];
+  const match = scriptText.match(/-Scopes\s+([^\r\n]+)/i);
+  if (!match) return [];
+  const matches = [...match[1].matchAll(/"([^"]+)"|'([^']+)'/g)];
+  return matches.map((m) => m[1] || m[2]).filter(Boolean);
+}
+
 export default function PolicyAsCodeTab({ workflow }) {
   const isCa01 = workflow.id === 'CA-01';
   const [config, setConfig] = useState({
@@ -89,6 +97,9 @@ export default function PolicyAsCodeTab({ workflow }) {
       : ca01Out.graphJson
     : workflow.deployPs;
 
+  const detectedScopes = useMemo(() => extractGraphScopes(activeText), [activeText]);
+  const lineCount = useMemo(() => (activeText ? activeText.split('\n').length : 0), [activeText]);
+
   const handleCopy = () => {
     navigator.clipboard.writeText(activeText || '');
     setCopied(true);
@@ -109,19 +120,23 @@ export default function PolicyAsCodeTab({ workflow }) {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
       <div className="border-b border-slate-800 px-4 py-3 bg-slate-900 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Code2 className="w-4 h-4 text-sky-400" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Code2 className="w-4 h-4 text-sky-400 shrink-0" />
           <h3 className="font-bold text-xs text-white">
             Automation &amp; Policy-as-Code Deployment ({workflow.id}: {workflow.title})
           </h3>
+          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">
+            {lineCount} lines
+          </span>
         </div>
+
         <div className="flex items-center gap-2">
           <button
             onClick={handleCopy}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? 'Copied Script' : 'Copy Script'}
           </button>
           <button
             onClick={handleDownload}
@@ -133,49 +148,79 @@ export default function PolicyAsCodeTab({ workflow }) {
         </div>
       </div>
 
+      {/* Least-Privilege Prereq Strip */}
+      <div className="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="text-slate-400">Least-Privilege Role:</span>
+          <strong className="text-white font-semibold">{workflow.minRole}</strong>
+        </span>
+
+        {detectedScopes.length > 0 && (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <KeyRound className="w-3.5 h-3.5 text-sky-400" />
+            <span className="text-slate-400">Graph Scopes:</span>
+            {detectedScopes.map((sc) => (
+              <code
+                key={sc}
+                className="px-1.5 py-0.5 rounded bg-slate-950 text-sky-300 border border-slate-800 font-mono text-[10px]"
+              >
+                {sc}
+              </code>
+            ))}
+          </span>
+        )}
+      </div>
+
       <div className="p-4 space-y-4">
         {isCa01 && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="block text-slate-400 mb-1">Policy Name</label>
+                <label className="block text-slate-400 mb-1 font-medium">Policy Name</label>
                 <input
                   type="text"
                   value={config.policyName}
                   onChange={(e) => setConfig({ ...config, policyName: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Mode</label>
+                <label className="block text-slate-400 mb-1 font-medium">Enforcement Mode</label>
                 <select
                   value={config.state}
                   onChange={(e) => setConfig({ ...config, state: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-white focus:outline-none focus:border-sky-500"
                 >
                   <option value="enabledForReportingButNotEnforced">Report-Only (Stage First)</option>
                   <option value="enabled">On (Enforce Block)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Break-Glass Group ID</label>
+                <label className="block text-slate-400 mb-1 font-medium">Break-Glass Group ID</label>
                 <input
                   type="text"
                   value={config.breakGlassGroupId}
                   onChange={(e) => setConfig({ ...config, breakGlassGroupId: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 font-mono text-white"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 font-mono text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2 cursor-pointer text-slate-200">
                 <input
                   type="checkbox"
                   checked={config.includeTeamsExclusion}
                   onChange={(e) => setConfig({ ...config, includeTeamsExclusion: e.target.checked })}
                 />
-                <span>Include Headless Android Room Group + DRS (01cb2876...) Exclusion</span>
+                <span>
+                  Include Headless Android Room Group + DRS (
+                  <code className="px-1 py-0.5 rounded bg-slate-950 text-sky-300 border border-slate-800 font-mono text-[10px]">
+                    01cb2876...
+                  </code>
+                  ) Exclusion
+                </span>
               </label>
 
               <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 ml-auto">
@@ -199,7 +244,7 @@ export default function PolicyAsCodeTab({ workflow }) {
           </>
         )}
 
-        <pre className="rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs font-mono text-sky-200 overflow-x-auto max-h-96 overflow-y-auto leading-relaxed">
+        <pre className="rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs font-mono text-sky-200 overflow-x-auto max-h-[420px] overflow-y-auto leading-relaxed">
           {activeText}
         </pre>
       </div>

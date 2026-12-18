@@ -1,14 +1,32 @@
 import { CONDITIONAL_ACCESS_WORKFLOWS } from './workflowsConditionalAccess.js';
-import { IDENTITY_APPS_EXTERNAL_WORKFLOWS } from './workflowsIdentityAppsExternal.js';
-import { GROUPS_DEVICES_PIM_AUDIT_WORKFLOWS } from './workflowsGroupsDevicesPimAudit.js';
+import { APPS_DEEP_WORKFLOWS } from './workflowsAppsDeep.js';
+import { EXTERNAL_DEEP_WORKFLOWS } from './workflowsExternalDeep.js';
+import { GROUPS_AND_DEVICES_DEEP_WORKFLOWS } from './workflowsGroupsAndDevicesDeep.js';
+import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScoreDeep.js';
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
 
-export const ALL_WORKFLOWS = [
-  ...CONDITIONAL_ACCESS_WORKFLOWS,
-  ...IDENTITY_APPS_EXTERNAL_WORKFLOWS,
-  ...GROUPS_DEVICES_PIM_AUDIT_WORKFLOWS,
-  ...ORIGINAL_SUGGESTED_WORKFLOWS,
-];
+function deduplicateWorkflowsById(lists) {
+  const seen = new Set();
+  const merged = [];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (!item || !item.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+export const ALL_WORKFLOWS = deduplicateWorkflowsById([
+  CONDITIONAL_ACCESS_WORKFLOWS,
+  APPS_DEEP_WORKFLOWS,
+  EXTERNAL_DEEP_WORKFLOWS,
+  GROUPS_AND_DEVICES_DEEP_WORKFLOWS,
+  RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
+  ORIGINAL_SUGGESTED_WORKFLOWS,
+]);
 
 export const DOMAIN_DEFINITIONS = [
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
