@@ -215,7 +215,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
         clicks: [
           '**Do NOT Grant Tenant-Wide `Mail.Read` in Entra:** Modern **Exchange RBAC for Applications** replaces legacy `New-ApplicationAccessPolicy` without needing tenant-wide Graph admin consent.',
           '**Register Service Principal in EXO:** Run `New-ServicePrincipal` using the `AppId` and `ObjectId` from the **Enterprise Applications** blade (not App Registrations).',
-          '**Bind Management Scope:** Create `New-ManagementScope` filtering `PrimarySmtpAddress -eq "invoices@contoso.com"` and assign `Role "Application Mail.Read"` via `New-ManagementRoleAssignment` (full script in Tab 4).',
+          '**Bind Management Scope:** Create `New-ManagementScope` filtering `PrimarySmtpAddress -eq "invoices@contoso.com"` and assign `Role "Application Mail.Read"` via `New-ManagementRoleAssignment` (full script in Tab 6).',
         ],
       },
       {
@@ -269,7 +269,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       {
         issue: 'App granted `Sites.Selected` receives `403 Forbidden` on the intended SharePoint site',
         cause: '`Sites.Selected` grants zero site access until a `/sites/{site-id}/permissions` grant binds the app to that site.',
-        fix: 'Run `New-MgSitePermission` (Tab 4 script) passing the composite SharePoint `SiteId` and exact `AppId` + `DisplayName`.',
+        fix: 'Run `New-MgSitePermission` (Tab 6 script) passing the composite SharePoint `SiteId` and exact `AppId` + `DisplayName`.',
       },
     ],
     diagnosticKql: `AuditLogs
@@ -540,7 +540,7 @@ Update-MgServicePrincipal -ServicePrincipalId $SpObjectId -NotificationEmailAddr
       nuances: [
         {
           title: 'Preventing SCIM Quarantine Outages From Expiring Vendor Bearer Tokens',
-          body: 'Vendors like AWS IAM Identity Center, Slack, and Atlassian issue SCIM bearer tokens that expire after `365 days`. When a token returns `HTTP 401/403`, Entra places the job in **Quarantine** and halts new-hire onboarding. Track SCIM bearer tokens in your secret rotation calendar and monitor `Quarantine` via the Tab 3 PowerShell audit.',
+          body: 'Vendors like AWS IAM Identity Center, Slack, and Atlassian issue SCIM bearer tokens that expire after `365 days`. When a token returns `HTTP 401/403`, Entra places the job in **Quarantine** and halts new-hire onboarding. Track SCIM bearer tokens in your secret rotation calendar and monitor `Quarantine` via the Tab 5 PowerShell audit.',
         },
         {
           title: 'Avoid Restart provisioning on 20k+ User Tenants During Business Hours',
@@ -664,7 +664,7 @@ Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/servic
         ],
         clicks: [
           '**Scope Approved Apps Immediately:** Approving an request in `Admin consent requests` grants **tenant-wide** consent (`AllPrincipals`). Immediately open `Enterprise applications → [App] → Properties`, set `Assignment required?` = `Yes`, and assign only the requester\'s group.',
-          '**Hunt Legacy User Grants:** Blocking user consent only prevents *future* grants—run the Tab 3 PowerShell hunter to find and revoke pre-existing user-consented `Mail.*`, `Files.*`, and `Chat.*` tokens.',
+          '**Hunt Legacy User Grants:** Blocking user consent only prevents *future* grants—run the Tab 5 PowerShell hunter to find and revoke pre-existing user-consented `Mail.*`, `Files.*`, and `Chat.*` tokens.',
         ],
       },
     ],
@@ -959,7 +959,7 @@ Update-MgApplication -ApplicationId $AppObjectId -ServicePrincipalLockConfigurat
       {
         issue: 'User passes Entra MFA, then still gets a browser NTLM/Basic password prompt from IIS',
         cause: 'Duplicate/missing SPN in AD or missing `PrincipalsAllowedToDelegateToAccount` KCD permission on the IIS AppPool identity.',
-        fix: 'Run `setspn -Q HTTP/erp.corp.contoso.local` to verify a single unique SPN owner, then apply the Tab 3 Resource-Based KCD PowerShell snippet.',
+        fix: 'Run `setspn -Q HTTP/erp.corp.contoso.local` to verify a single unique SPN owner, then apply the Tab 5 Resource-Based KCD PowerShell snippet.',
       },
     ],
     diagnosticKql: `SigninLogs

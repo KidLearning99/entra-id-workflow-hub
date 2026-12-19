@@ -23,6 +23,9 @@ export default defineConfig({
               return 'vendor';
             }
           }
+          if (normalized.includes('/src/data/theory/')) {
+            return 'workflow-theory';
+          }
           if (normalized.includes('/src/data/')) {
             if (
               normalized.includes('workflowsConditionalAccess') ||

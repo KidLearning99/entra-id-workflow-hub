@@ -72,6 +72,65 @@ Keyboard shortcuts in the UI:
 }
 ```
 
+## Runbook Tabs
+
+1. **Theory & Concepts**: how the feature works, key concepts, licensing and roles, where the evidence lives (logs and signals), common misconceptions, Microsoft Learn references.
+2. **Portal Walkthrough**: the click-by-click steps.
+3. **Enterprise Scenarios**: carefully planned real-world scenarios with scope, stakeholders, prerequisites, pilot, rollout, rollback, monitoring, risks, investigation walks and decision matrices.
+4. **Scope & Guardrails**, 5. **Troubleshooting & KQL**, 6. **Automation & Code**.
+
+## Theory & Enterprise Scenario Schema
+
+Theory and enterprise scenarios live in `src/data/theory/*.js`, keyed by runbook id, and are merged onto each runbook in `allWorkflows.js`. Each module exports one object:
+
+```js
+export const THEORY_EXAMPLE = {
+  'IDP-01': {
+    theory: {
+      summary: 'One or two paragraph mental model of the feature. Supports **bold** and `code`.',
+      concepts: [
+        {
+          heading: 'How the engine decides',
+          body: ['Paragraph one.', 'Paragraph two.'],   // full explanatory prose
+          bullets: ['Optional supporting point.'],      // optional
+        },
+      ],
+      keyFacts: {                                       // optional reference table
+        title: 'Detections at a glance',
+        headers: ['Item', 'Value', 'Why it matters'],
+        rows: [['`riskyIPAddress`', 'Offline', 'Needs Defender for Cloud Apps']],
+      },
+      licensing: ['Entra ID P2 for full detection detail.', 'Security Operator to dismiss risk.'],
+      signals: [{ source: 'SigninLogs', tells: 'Risk level during sign-in, device, IP, ASN, MFA result.' }],
+      misconceptions: [{ myth: 'Dismiss trains the model.', reality: 'Confirm safe does; dismiss only clears state.' }],
+      references: [{ title: 'What are risk detections?', url: 'https://learn.microsoft.com/...' }],
+    },
+    enterpriseScenarios: [
+      {
+        title: 'Scenario title',
+        situation: 'The business context: org size, constraints, what triggered the work.',
+        objective: 'What done looks like.',
+        planning: {
+          scope: 'Who and what is in and out of scope, and why.',
+          stakeholders: ['Service desk: handles user prompts during the pilot.'],
+          prerequisites: ['Break-glass accounts tested.'],
+          pilot: 'Pilot cohort, duration, and the evidence you collect.',
+          rollout: ['Phase 1 ...', 'Phase 2 ...'],
+          rollback: 'Exactly how to undo it and how fast.',
+          monitoring: ['KQL or workbook to watch, with the threshold that triggers action.'],
+          risks: [{ risk: 'What can go wrong.', mitigation: 'How it is prevented or absorbed.' }],
+        },
+        investigation: [                                // optional, for triage-style scenarios
+          { question: 'Is the IP a known corporate egress?', check: 'Where to look.', interpretation: 'What each answer means.' },
+        ],
+        decision: { title: 'Decision matrix', headers: ['Evidence', 'Verdict', 'Action'], rows: [['...', '...', '...']] },
+        successCriteria: ['Measurable outcome.'],
+      },
+    ],
+  },
+};
+```
+
 ## Standalone PowerShell Sign-In Log Harvester
 
 `scripts/Get-EntraDeviceCodeSignIns.ps1` queries `/beta/auditLogs/signIns` via `Microsoft.Graph.Authentication` (`AuditLog.Read.All`, `Directory.Read.All`) for both direct Device Code authentications (`authenticationProtocol eq 'deviceCode'`) and protocol-tracked refresh token events (`originalTransferMethod eq 'deviceCodeFlow'`).
@@ -85,7 +144,7 @@ Keyboard shortcuts in the UI:
 .\scripts\Get-EntraDeviceCodeSignIns.ps1 -DaysBack 30 -Mode DRSOnly
 ```
 
-The exported JSON file in `.\Entra-DeviceCode-Audit\` can be loaded directly into the client-side **Load Sign-In JSON** analyzer on `CA-01` (Tab 3) — log files are parsed locally in the browser and are never uploaded to a server.
+The exported JSON file in `.\Entra-DeviceCode-Audit\` can be loaded directly into the client-side **Load Sign-In JSON** analyzer on `CA-01` (Tab 5) — log files are parsed locally in the browser and are never uploaded to a server.
 
 ## Deployment (`deploy-cloudflare.ps1`)
 

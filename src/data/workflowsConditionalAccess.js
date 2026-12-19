@@ -496,7 +496,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         stepNumber: 3,
-        title: 'Enable Session Token Protection for Windows WAM Clients (P2)',
+        title: 'Enable Session Token Protection for Windows WAM Clients (P1)',
         where: 'Access controls → Session → Require token protection for sign-in sessions',
         screenshots: [
           {
@@ -899,7 +899,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           },
         ],
         clicks: [
-          '**Configure Guest Grant:** In `CA07A`, set `Grant` to **Require multifactor authentication** (and optional NDA **Terms of Use**), plus `Session → Sign-in frequency = 12 hours`.',
+          '**Configure Guest Grant:** In `CA07A`, set `Grant` to **Require multifactor authentication** (and optional NDA **Terms of Use**), plus `Session → Sign-in frequency = 12 hours`. B2B direct connect users don\'t support sign-in frequency, persistent browser, Terms of Use or app-enforced restrictions, so those controls only take effect for B2B collaboration users.',
           '**Trust partner MFA claims:** Open `External Identities → Cross-tenant access settings → Default settings → Inbound access → Trust settings` and check **Trust multifactor authentication from Microsoft Entra tenants** — prevents double Authenticator enrollment and allows Teams Shared Channels (`B2B direct connect`) to work.',
         ],
       },

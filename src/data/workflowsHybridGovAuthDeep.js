@@ -72,7 +72,7 @@ export const EXTRA_DEEP_WORKFLOWS = [
         clicks: [
           '**Step A — Scope Cloud Sync to Pilot OU first:** In `Cloud sync → Scoping filters`, select `Scoped organizational units` and add `OU=CloudSync-Pilot,OU=Users,DC=contoso,DC=com`. Save, keep configuration **Disabled**, and test 1 user with **Provision on demand**.',
           '**Step B — Enable Cloud Sync on Pilot OU before unchecking Connect:** Enable the Cloud Sync configuration first so Cloud Sync takes authority over the pilot objects\' `cloudMastered` / provisioning linkage.',
-          '**Step C — Uncheck Pilot OU in Connect Sync:** Open the Entra Connect wizard → `Customize synchronization options → Domain and OU filtering`, uncheck `OU=CloudSync-Pilot,...`, and run a delta sync. Because Cloud Sync already owns the objects, Entra retains them without soft-deleting mailboxes or stripping licenses.',
+          '**Step C — Uncheck Pilot OU in Connect Sync:** Open the Entra Connect wizard → `Customize synchronization options → Domain and OU filtering`, uncheck `OU=CloudSync-Pilot,...`, and finish the wizard so it runs the full synchronization that an OU filter change needs. Because Cloud Sync already owns the objects, Entra retains them without soft-deleting mailboxes or stripping licenses.',
         ],
         copyValue: 'OU=CloudSync-Pilot,OU=Users,DC=contoso,DC=com',
       },
@@ -118,7 +118,7 @@ export const EXTRA_DEEP_WORKFLOWS = [
       {
         issue: 'Cloud Sync `Provision on demand` fails with `DirectoryServicesComException` or `InsufficientAccessRights`',
         cause: 'The Cloud Sync `gMSA` lacks `Read` permissions on custom attributes or `Replicating Directory Changes` on the target AD domain root (required if PHS is enabled in Cloud Sync).',
-        fix: 'Delegate `Replicating Directory Changes` and `Replicating Directory Changes In Filtered Set` on the domain naming context to `provAgentgMSA$` and restart `Microsoft Azure AD Connect Provisioning Agent`.',
+        fix: 'Delegate `Replicating Directory Changes` and `Replicating Directory Changes All` on the domain naming context to `provAgentgMSA$` and restart `Microsoft Azure AD Connect Provisioning Agent`.',
       },
     ],
     diagnosticKql: `AADProvisioningLogs
@@ -174,7 +174,7 @@ Get-MgServicePrincipal -Filter "applicationTemplateId eq '1a4721b3-e57f-4451-ae8
         ],
         clicks: [
           '**Enable PHS even on Federated / PTA tenants:** Check `Password Hash Synchronization` in Entra Connect (or Cloud Sync). PHS runs every 2 minutes independent of the 30-minute directory delta cycle.',
-          '**Verify least-privilege replication ACLs:** Confirm the `MSOL_` (or Cloud Sync `gMSA`) account holds `Replicating Directory Changes` and `Replicating Directory Changes In Filtered Set` on the AD domain root — never `Domain Admins`.',
+          '**Verify least-privilege replication ACLs:** Confirm the `MSOL_` (or Cloud Sync `gMSA`) account holds `Replicating Directory Changes` and `Replicating Directory Changes All` on the AD domain root — never `Domain Admins`.',
           '**Activate Identity Protection Leaked Credentials:** With PHS active, Entra continuously compares salted hashes against Microsoft dark-web breach corpora without ever storing or recovering cleartext passwords or raw MD4/NTLM hashes.',
         ],
         fieldTable: {
@@ -261,7 +261,7 @@ Get-MgServicePrincipal -Filter "applicationTemplateId eq '1a4721b3-e57f-4451-ae8
       },
       {
         issue: 'Password Hash Sync stopped updating (`OnPremisesLastPasswordSyncDateTime` > 3 hours stale)',
-        cause: 'PHS heartbeat stalled on the Connect server or `MSOL_` lost `Replicating Directory Changes In Filtered Set` after an AD Tier-0 ACL hardening script.',
+        cause: 'PHS heartbeat stalled on the Connect server or `MSOL_` lost `Replicating Directory Changes All` after an AD Tier-0 ACL hardening script.',
         fix: 'Check Windows `Application` Event Log (`Source: Directory Synchronization`, Event IDs `611`, `656`, `657`), restore `Set-ADSyncPasswordHashSyncPermissions`, and restart `ADSync`.',
       },
     ],
@@ -317,7 +317,7 @@ Remove-ADComputer -Identity "AZUREADSSOACC" -Confirm:$false
         clicks: [
           '**Verify the mass-delete brake is active:** Confirm `Prevent accidental deletes` is enabled at `500` objects (or lower, e.g. `150` for mid-market tenants) via `Get-ADSyncExportDeletionThreshold`. If someone accidentally unchecks a root OU or moves 2,000 users into an unsynced OU, Entra Connect halts the export with `stopped-deletion-threshold-exceeded`.',
           '**Inspect pending deletes before ever overriding:** Open `Synchronization Service Manager → Connectors → contoso.onmicrosoft.com - AAD → Search Connector Space`, set `Scope = Pending Export` and check **Delete**. Review the exact users/groups queued for deletion.',
-          '**Fix unintended OU moves first:** If the deletions were accidental, restore the AD OU move or OU checkbox and run `Start-ADSyncSyncCycle -PolicyType Delta`. Only disable the threshold temporarily for an approved M&A divestiture, then immediately re-enable `Enable-ADSyncExportDeletionThreshold -DeletionThreshold 500`.',
+          '**Fix unintended OU moves first:** If the deletions were accidental, restore the AD OU move or OU checkbox and run `Start-ADSyncSyncCycle -PolicyType Initial` (a domain or OU filtering change only takes effect after a full sync). Only disable the threshold temporarily for an approved M&A divestiture, then immediately re-enable `Enable-ADSyncExportDeletionThreshold -DeletionThreshold 500`.',
         ],
         copyValue: 'Start-ADSyncSyncCycle -PolicyType Delta',
       },
@@ -520,7 +520,7 @@ Start-ADSyncSyncCycle -PolicyType Delta`,
         ],
         clicks: [
           '**Map toxic privilege pairs (SOX / ISO 27001 SoD):** Open `AP-Finance-VendorMasterCreate → Incompatible access packages` and add `AP-Finance-PaymentApproval` (plus any legacy direct-assigned AD/Entra security groups granting equivalent rights under `Incompatible groups`).',
-          '**Verify bidirectional enforcement:** Marking Package A incompatible with Package B automatically blocks users holding A from requesting B **and** users holding B from requesting A at `myaccess.microsoft.com`.',
+          '**Configure both directions:** Each incompatibility is one-way. Marking Package B as incompatible on Package A blocks users who hold B from requesting A. To also stop users who hold A from requesting B, add A as incompatible on Package B as well.',
           '**Audit pre-existing overlap before enforcement:** Incompatible package checks block **new** requests at request time; run an Access Review or Graph overlap audit to remediate users who already held both entitlements via legacy direct group membership.',
         ],
       },

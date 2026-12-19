@@ -361,7 +361,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
       {
         issue: 'Group creation fails with `Directory_QuotaExceeded` when `isAssignableToRole = true` is checked',
         cause: 'Tenant hit the hard **500 Role-Assignable Groups** ceiling.',
-        fix: 'Run the Tab 3 PowerShell quota audit to find unused/0-member Role-Assignable groups and replace non-Tier-0 Azure RBAC groups with standard PIM-managed Security Groups.',
+        fix: 'Run the Tab 5 PowerShell quota audit to find unused/0-member Role-Assignable groups and replace non-Tier-0 Azure RBAC groups with standard PIM-managed Security Groups.',
       },
     ],
     diagnosticKql: `AuditLogs
@@ -414,7 +414,7 @@ New-MgGroup -BodyParameter @{
         ],
         clicks: [
           '**Lock Portal Security Group Creation:** Open `Groups → Settings → General` and set `Self-service group management → Restrict user ability to access groups features in My Groups` / `Users can create security groups` = `No`.',
-          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups. Configure the `Group.Unified` directory setting via Graph PowerShell (Tab 4 script) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
+          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups. Configure the `Group.Unified` directory setting via Graph PowerShell (Tab 6 script) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
         ],
       },
       {
@@ -494,7 +494,7 @@ New-MgGroup -BodyParameter @{
       {
         issue: 'Disabled `Users can create Microsoft 365 groups` in Entra portal, yet employees can STILL create Teams in Microsoft Teams.',
         cause: 'The Entra portal checkbox only restricts creation inside the Azure/Entra admin portal (`EnableMSStandarditled`); Microsoft Teams, Planner, and SharePoint check the Graph **`Group.Unified`** directory setting (`EnableGroupCreation`).',
-        fix: 'Run the Tab 4 `Group.Unified` Graph PowerShell script setting `EnableGroupCreation = "false"` and `GroupCreationAllowedGroupId`.',
+        fix: 'Run the Tab 6 `Group.Unified` Graph PowerShell script setting `EnableGroupCreation = "false"` and `GroupCreationAllowedGroupId`.',
       },
       {
         issue: 'Business unit missed 30/15/1-day expiration emails and their Team vanished this morning',
@@ -710,7 +710,7 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
         ],
         clicks: [
           '**Block Standard User BitLocker Key Self-Read:** Toggle **`Restrict non-admin users from recovering the BitLocker key(s) for their owned devices = Yes`**! Otherwise a thief or insider with a phished user session can grab the BitLocker 48-digit recovery key from `myaccount.microsoft.com/device-list` and boot from Linux USB to bypass OS EDR.',
-          '**Delegate Key Recovery Least-Privilege:** Grant helpdesk strictly the `BitLocker Keys Reader` custom role or `Cloud Device Administrator` (every Cloud LAPS password view fires a high-priority `RecoverdeviceLocalAdminPass` event in `AuditLogs` and triggers post-use password rotation via Intune LAPS policy).',
+          '**Delegate Key Recovery Least-Privilege:** Grant helpdesk strictly the `BitLocker Keys Reader` custom role or `Cloud Device Administrator` (every Cloud LAPS password view writes a `Recover device local administrator password` event to `AuditLogs`; the LAPS post-authentication action then rotates the password after the account is actually used on the device).',
         ],
       },
     ],
@@ -745,7 +745,7 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
     ],
     diagnosticKql: `AuditLogs
 | where TimeGenerated > ago(30d)
-| where OperationName has_any ("Read BitLocker key", "Recover BitLockerKey", "RecoverdeviceLocalAdminPass", "Update device settings")
+| where OperationName has_any ("Read BitLocker key", "Recover BitLockerKey", "Recover device local administrator password", "Update device settings")
 | extend Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
          TargetDevice = tostring(TargetResources[0].displayName)
 | project TimeGenerated, OperationName, Actor, TargetDevice, Result

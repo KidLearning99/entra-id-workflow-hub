@@ -457,7 +457,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           tag: 'CONNECTOR LEAST PRIVILEGE',
           color: 'rose',
           item: 'Never Grant Domain Admin to the MSOL_<hex> AD Connector Account',
-          note: 'Grant only `Replicating Directory Changes` (plus `Replicating Directory Changes In Filtered Set` for PHS) and scoped user writeback ACLs. Domain Admin on the `MSOL_` account exposes the entire AD forest if the sync server is compromised.',
+          note: 'Grant only `Replicating Directory Changes` (plus `Replicating Directory Changes All` for PHS) and scoped user writeback ACLs. Domain Admin on the `MSOL_` account exposes the entire AD forest if the sync server is compromised.',
         },
       ],
       nuances: [

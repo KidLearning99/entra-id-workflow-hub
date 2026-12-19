@@ -28,11 +28,15 @@ import {
   Menu,
   Table2,
   Layers,
+  GraduationCap,
+  Building2,
 } from 'lucide-react';
 import { ALL_WORKFLOWS, DOMAIN_DEFINITIONS } from './data/allWorkflows.js';
 import { FormattedText, stripMarkdownMarkers } from './components/FormattedText.jsx';
 import SignInLogAnalyzerTab from './components/SignInLogAnalyzerTab.jsx';
 import PolicyAsCodeTab from './components/PolicyAsCodeTab.jsx';
+import TheoryTab from './components/TheoryTab.jsx';
+import EnterpriseScenariosTab from './components/EnterpriseScenariosTab.jsx';
 
 const DOMAIN_ICONS = {
   ShieldAlert,
@@ -139,7 +143,9 @@ function workflowMatchesQuery(w, queryLower) {
   if (!queryLower) return true;
   const blob = `${w.id} ${w.scenarioTag || ''} ${w.title || ''} ${w.subtitle || ''} ${w.oneLiner || ''} ${JSON.stringify(
     w.steps || []
-  )} ${JSON.stringify(w.rulesAndNuances || {})} ${JSON.stringify(w.troubleshootingFixes || [])}`.toLowerCase();
+  )} ${JSON.stringify(w.rulesAndNuances || {})} ${JSON.stringify(w.troubleshootingFixes || [])} ${JSON.stringify(
+    w.theory || {}
+  )} ${JSON.stringify(w.enterpriseScenarios || [])}`.toLowerCase();
   return blob.includes(queryLower);
 }
 
@@ -149,7 +155,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedDomains, setCollapsedDomains] = useState({});
 
-  const [activeTab, setActiveTab] = useState('steps');
+  const [activeTab, setActiveTab] = useState('theory');
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
@@ -635,10 +641,16 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div role="tablist" aria-label="Runbook sections" className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'steps', label: `1. Portal Walkthrough (${stepCount})`, icon: ListOrdered },
-                { id: 'rules', label: '2. Scope & Guardrails', icon: BookOpen },
-                { id: 'logs', label: '3. Troubleshooting & KQL', icon: Wrench },
-                { id: 'deploy', label: '4. Automation & Code', icon: Code2 },
+                { id: 'theory', label: '1. Theory & Concepts', icon: GraduationCap },
+                { id: 'steps', label: `2. Portal Walkthrough (${stepCount})`, icon: ListOrdered },
+                {
+                  id: 'enterprise',
+                  label: `3. Enterprise Scenarios (${(wf.enterpriseScenarios || []).length})`,
+                  icon: Building2,
+                },
+                { id: 'rules', label: '4. Scope & Guardrails', icon: BookOpen },
+                { id: 'logs', label: '5. Troubleshooting & KQL', icon: Wrench },
+                { id: 'deploy', label: '6. Automation & Code', icon: Code2 },
               ].map((tab) => {
                 const TabIcon = tab.icon;
                 const active = activeTab === tab.id;
@@ -675,7 +687,13 @@ export default function App() {
             )}
           </div>
 
-          {/* TAB 1: PORTAL WALKTHROUGH & CONFIGURATION REFERENCE */}
+          {/* TAB 1: THEORY & CONCEPTS */}
+          {activeTab === 'theory' && <TheoryTab key={wf.id} workflow={wf} />}
+
+          {/* TAB 3: ENTERPRISE SCENARIOS & PLANNING */}
+          {activeTab === 'enterprise' && <EnterpriseScenariosTab key={wf.id} workflow={wf} />}
+
+          {/* TAB 2: PORTAL WALKTHROUGH & CONFIGURATION REFERENCE */}
           {activeTab === 'steps' && activeStep && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -950,7 +968,7 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 2: SCOPE, EXCLUSIONS & OPERATIONAL NOTES */}
+          {/* TAB 4: SCOPE, EXCLUSIONS & OPERATIONAL NOTES */}
           {activeTab === 'rules' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               <div className="lg:col-span-5 space-y-4">
@@ -1069,10 +1087,10 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 3: TROUBLESHOOTING, KQL & LOG AUDIT */}
+          {/* TAB 5: TROUBLESHOOTING, KQL & LOG AUDIT */}
           {activeTab === 'logs' && <SignInLogAnalyzerTab key={wf.id} workflow={wf} />}
 
-          {/* TAB 4: AUTOMATION & DEPLOY SCRIPT */}
+          {/* TAB 6: AUTOMATION & DEPLOY SCRIPT */}
           {activeTab === 'deploy' && <PolicyAsCodeTab key={wf.id} workflow={wf} />}
         </div>
       </main>

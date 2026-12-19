@@ -5,6 +5,8 @@ import { GROUPS_AND_DEVICES_DEEP_WORKFLOWS } from './workflowsGroupsAndDevicesDe
 import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScoreDeep.js';
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
 import { EXTRA_DEEP_WORKFLOWS } from './workflowsHybridGovAuthDeep.js';
+import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
+import { THEORY_BY_WORKFLOW } from './theory/index.js';
 
 export const DOMAIN_DEFINITIONS = [
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
@@ -32,6 +34,7 @@ export const RAW_WORKFLOWS = [
   ...RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
   ...ORIGINAL_SUGGESTED_WORKFLOWS,
   ...EXTRA_DEEP_WORKFLOWS,
+  ...RISK_TRIAGE_WORKFLOWS,
 ];
 
 function deduplicateAndOrderWorkflows(items, domains) {
@@ -52,7 +55,22 @@ function deduplicateAndOrderWorkflows(items, domains) {
   });
 }
 
-export const ALL_WORKFLOWS = deduplicateAndOrderWorkflows(RAW_WORKFLOWS, DOMAIN_DEFINITIONS);
+function attachTheory(items, theoryMap) {
+  return items.map((item) => {
+    const extra = theoryMap[item.id];
+    if (!extra) return item;
+    return {
+      ...item,
+      theory: item.theory || extra.theory,
+      enterpriseScenarios: item.enterpriseScenarios || extra.enterpriseScenarios,
+    };
+  });
+}
+
+export const ALL_WORKFLOWS = attachTheory(
+  deduplicateAndOrderWorkflows(RAW_WORKFLOWS, DOMAIN_DEFINITIONS),
+  THEORY_BY_WORKFLOW
+);
 
 export const SAMPLE_SIGNIN_LOGS = [
   {
