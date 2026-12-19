@@ -51,7 +51,7 @@ export const RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS = [
         ],
         clicks: [
           '**Disable Legacy Standalone Policies:** Turn **Off** the deprecated toggles under `Identity Protection → User risk policy` and `Sign-in risk policy`; manage strictly in Conditional Access.',
-          '**Policy A (`Sign-in risk = Medium & High`):** Set `Grant` = `Require authentication strength: Phishing-resistant MFA` (or `Multifactor authentication`) **AND** set `Session → Sign-in frequency` = `Every time` (without `Every time`, an AiTM-stolen token carrying a fresh MFA claim skips re-prompting!).',
+          '**Policy A (`Sign-in risk = Medium & High`):** Set `Grant` = `Require authentication strength: Phishing-resistant MFA` (or `Multifactor authentication`) **AND** set `Session → Sign-in frequency` = `Every time` (without `Every time`, an AiTM-stolen token carrying a fresh MFA claim skips re-prompting).',
           '**Policy B (`User risk = High`):** Set `Grant` = `Require multifactor authentication` **AND** `Require password change` (`Require all the selected controls`).',
         ],
       },
@@ -88,7 +88,7 @@ export const RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS = [
       ],
       nuances: [
         {
-          title: 'Passwordless & Federated IdP Users Cannot Complete `Require password change`!',
+          title: 'Passwordless & Federated IdP Users Cannot Complete Require password change',
           body: 'Pure passwordless users (FIDO2/TAP-only who do not know their password) and federated 3rd-party IdP users without Entra Password Writeback cannot satisfy `Grant: Require password change`. Exclude those cohorts from the password-change policy and target them with a dedicated `High User Risk → Block access` policy requiring SOC verification.',
         },
       ],
@@ -168,7 +168,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
         ],
         clicks: [
           '**Purge Rogue MFA Methods:** Open `Users → [Victim] → Authentication methods` and delete any Authenticator app, Passkey/FIDO2 key, or phone number registered during the breach window.',
-          '**Disable Rogue PRT Devices:** Open `Users → [Victim] → Devices` and **Disable** any unfamiliar `Microsoft Entra registered` device (attackers use `ROADtools` / `TokenTactics` to join a fake device and mint a persistent PRT!).',
+          '**Disable Rogue PRT Devices:** Open `Users → [Victim] → Devices` and **Disable** any unfamiliar `Microsoft Entra registered` device (attackers use `ROADtools` / `TokenTactics` to join a fake device and mint a persistent PRT).',
           '**Revoke Backdoor OAuth Grants:** Open `Applications` on the user blade and revoke any `oauth2PermissionGrants` consented during the intrusion.',
           '**Delete Hidden Mailbox Rules:** Run `Get-InboxRule -Mailbox <UPN> -IncludeHidden` in Exchange Online PowerShell to remove stealth MAPI rules invisible in Outlook/OWA.',
         ],
@@ -197,13 +197,13 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
         {
           tag: 'NON-CAE 3RD-PARTY SAAS',
           color: 'rose',
-          item: 'External SAML/OIDC SaaS Apps Keep Local Cookies Alive After Entra Revocation!',
+          item: 'External SAML/OIDC SaaS Apps Keep Local Cookies Alive After Entra Revocation',
           note: 'CAE revokes Microsoft 365 & Graph tokens in ~60–180 seconds, but 3rd-party SAML apps (Salesforce, AWS, ServiceNow, Slack) maintain independent local session cookies—revoke the user\'s session inside those SaaS admin consoles too.',
         },
       ],
       nuances: [
         {
-          title: 'Hidden Exchange Inbox Rules Are Invisible Without `-IncludeHidden`',
+          title: 'Hidden Exchange Inbox Rules Are Invisible Without -IncludeHidden',
           body: 'Business Email Compromise (BEC) actors modify raw MAPI `PR_RULE_MSG_NAME` properties to create corrupted/hidden inbox rules that **do not appear** in Outlook Web, Outlook Desktop, or standard `Get-InboxRule`. Always pass `-IncludeHidden` in Exchange Online PowerShell.',
         },
       ],
@@ -265,12 +265,12 @@ Write-Host "[!] Contained $CompromisedUpn : Sign-in disabled, Refresh/CAE sessio
         ],
         clicks: [
           '**Add Dedicated Egress CIDRs:** Register all corporate WAN NAT ranges and **dedicated** single-tenant SASE egress IPv4/IPv6 blocks (Zscaler, Netskope, Prisma Access) under `Named locations` and check `Mark as trusted location`.',
-          '**NEVER Trust Shared SASE Pools:** Never mark multi-customer shared cloud-proxy egress ranges as `Trusted`—any attacker buying a cheap seat on the same shared SASE cloud would inherit `Trusted location` telemetry inside your tenant!',
+          '**NEVER Trust Shared SASE Pools:** Never mark multi-customer shared cloud-proxy egress ranges as `Trusted`—any attacker buying a cheap seat on the same shared SASE cloud would inherit `Trusted location` telemetry inside your tenant.',
         ],
       },
       {
         stepNumber: 2,
-        title: 'Feed Clean `Confirm safe` ML Signals & Monitor Risky Workload Identities',
+        title: 'Feed Clean Confirm safe ML Signals & Monitor Risky Workload Identities',
         where: 'Identity Protection → Risky sign-ins  |  Risky workload identities',
         screenshots: [
           {
@@ -301,7 +301,7 @@ Write-Host "[!] Contained $CompromisedUpn : Sign-in disabled, Refresh/CAE sessio
       ],
       nuances: [
         {
-          title: 'Why `Mark as trusted location` Matters Even When You Require MFA Everywhere',
+          title: 'Why Mark as trusted location Matters Even When You Require MFA Everywhere',
           body: 'You should **never** skip MFA on trusted corporate IPs. However, ticking `Mark as trusted location` on genuine corporate WAN CIDRs feeds ground-truth network ownership into Entra Identity Protection\'s ML engine—dramatically reducing false `Unfamiliar sign-in properties` prompts when users switch between branch offices and VPN.',
         },
       ],
@@ -351,7 +351,7 @@ New-MgIdentityConditionalAccessNamedLocation -BodyParameter @{
     steps: [
       {
         stepNumber: 1,
-        title: 'Create Conditional Access Auth Context (`c1`) Enforcing FIDO2 Passkey',
+        title: 'Create Conditional Access Auth Context (c1) Enforcing FIDO2 Passkey',
         where: 'Conditional Access → Authentication contexts → + New authentication context (`c1`)',
         screenshots: [
           {
@@ -366,7 +366,7 @@ New-MgIdentityConditionalAccessNamedLocation -BodyParameter @{
       },
       {
         stepNumber: 2,
-        title: 'Harden Tier-0 Role Settings & Convert Permanent Admins to `Eligible`',
+        title: 'Harden Tier-0 Role Settings & Convert Permanent Admins to Eligible',
         where: 'PIM → Microsoft Entra roles → Settings → [Role] → Edit  |  + Add assignments',
         screenshots: [
           {
@@ -428,11 +428,11 @@ New-MgIdentityConditionalAccessNamedLocation -BodyParameter @{
       ],
       nuances: [
         {
-          title: 'Why PIM\'s Legacy `Azure MFA` Radio Button Is Weaker Than CA Auth Context (`c1`)',
+          title: 'Why PIM\'s Legacy Azure MFA Radio Button Is Weaker Than CA Auth Context (c1)',
           body: 'Selecting `Azure MFA` in PIM Role Settings accepts phishable Authenticator Push/SMS **and** skips prompting altogether if the user\'s session token already holds an `mfa` claim from morning login. Binding to Conditional Access Auth Context `c1` enforces hardware **FIDO2 Passkey + Compliant PAW** at the exact moment of role activation.',
         },
         {
-          title: 'Never Configure Only 1 Approver (Admins Cannot Self-Approve!)',
+          title: 'Never Configure Only 1 Approver (Admins Cannot Self-Approve)',
           body: 'Entra PIM strictly blocks an eligible admin from approving their own activation request. Always designate `>= 2` individual approvers or a 24x7 Security Duty Manager group to prevent 3 AM on-call deadlocks.',
         },
       ],
@@ -484,7 +484,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
     steps: [
       {
         stepNumber: 1,
-        title: 'Onboard a Group Into `PIM for Groups` (`Discover groups`)',
+        title: 'Onboard a Group Into PIM for Groups (Discover groups)',
         where: 'Identity governance → Privileged Identity Management → Groups → Discover groups',
         screenshots: [
           {
@@ -499,7 +499,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
         clicks: [
           '**Create Empty Privileged Group:** Create `PAG-MessagingOps-JIT` (`isAssignableToRole = Yes`) with **zero direct members**, and assign Exchange Admin + Teams Admin **permanently Active** to that empty group.',
           '**Bring Under PIM Control:** Open `PIM → Groups → Discover groups`, select `PAG-MessagingOps-JIT`, and click `Manage groups`.',
-          '**Assign Engineers as `Eligible Members`:** Add engineers under `Assignments → + Add assignments → Select role: Member → Assignment type: Eligible`. Activating that **one** group grants every attached Entra/Azure role simultaneously for 4 hours!',
+          '**Assign Engineers as `Eligible Members`:** Add engineers under `Assignments → + Add assignments → Select role: Member → Assignment type: Eligible`. Activating that **one** group grants every attached Entra/Azure role simultaneously for 4 hours.',
         ],
         fieldTable: {
           title: '3 High-Value Enterprise Architectures Enabled by PIM for Groups',
@@ -507,13 +507,13 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
           rows: [
             ['1. Multi-Role Admin Persona Bundle', '**Yes** (holds Entra Directory Roles)', 'Empty group holds active Exchange + Teams + Azure RBAC; 1 JIT click activates all 3'],
             ['2. Zero-Standing CA Exception Bypass', '**Yes** (blocks Helpdesk tampering)', 'Exclude **empty** `PAG-CA-TempBypass-2Hr` from CA policy; user activates approved 2h window, then auto-revokes'],
-            ['3. Scale Past 500 Role-Assignable Quota', '**No!** (Standard Security Group works)', 'Azure Subscription RBAC, Intune Scope Tags & AD Group Writeback v2 work on standard Security Groups in PIM'],
+            ['3. Scale Past 500 Role-Assignable Quota', '**No** (Standard Security Group works)', 'Azure Subscription RBAC, Intune Scope Tags & AD Group Writeback v2 work on standard Security Groups in PIM'],
           ],
         },
       },
       {
         stepNumber: 2,
-        title: 'Harden `Member` Activation Duration & Approval on the PIM Group',
+        title: 'Harden Member Activation Duration & Approval on the PIM Group',
         where: 'PIM → Groups → [Group] → Settings → Member → Edit',
         screenshots: [
           {
@@ -522,7 +522,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
           },
         ],
         clicks: [
-          '**Edit `Member` Role Settings:** Open `PIM → Groups → [Group] → Settings` and click **`Member`** (PIM for Groups governs `Member` JIT and `Owner` JIT separately—lock down both!).',
+          '**Edit `Member` Role Settings:** Open `PIM → Groups → [Group] → Settings` and click **`Member`** (PIM for Groups governs `Member` JIT and `Owner` JIT separately—lock down both).',
           '**Time-Box CA Exception Groups:** For `PAG-CA-TempException`, set `Activation maximum duration` = `2 hours`, `Require approval` = `Yes` (SecOps approvers), and `Require justification` = `Yes`.',
         ],
       },
@@ -538,7 +538,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
         {
           tag: 'HYBRID AD JIT BONUS',
           color: 'emerald',
-          item: 'Pair PIM for Groups + Cloud Sync Group Writeback v2 for On-Premises AD JIT!',
+          item: 'Pair PIM for Groups + Cloud Sync Group Writeback v2 for On-Premises AD JIT',
           note: 'Enabling Group Writeback to Active Directory on a PIM-managed Security Group writes the engineer into the on-prem AD group upon cloud JIT activation and removes them automatically when the 4-hour timer expires.',
         },
       ],
@@ -595,7 +595,7 @@ New-MgIdentityGovernancePrivilegedAccessGroupEligibilityScheduleRequest -BodyPar
     steps: [
       {
         stepNumber: 1,
-        title: 'Harden 2 Cloud-Only `*.onmicrosoft.com` Break-Glass Accounts + P1 Paging',
+        title: 'Harden 2 Cloud-Only *.onmicrosoft.com Break-Glass Accounts + P1 Paging',
         where: 'Users → + New user (`*.onmicrosoft.com`)  |  Azure Monitor / Sentinel Alert Rule',
         screenshots: [
           {
@@ -609,13 +609,13 @@ New-MgIdentityGovernancePrivilegedAccessGroupEligibilityScheduleRequest -BodyPar
         ],
         clicks: [
           '**Isolate From Federated Domains:** Create 2 cloud-only `*.onmicrosoft.com` permanent Active `Global Administrator` accounts so an AD FS / 3rd-party IdP or DNS outage never blocks recovery.',
-          '**Enroll Redundant Hardware FIDO2 Keys:** Register `>= 2` physical FIDO2 security keys per account stored in separate fireproof safes (Microsoft mandates MFA on all portal admins—never leave Break-Glass password-only!).',
+          '**Enroll Redundant Hardware FIDO2 Keys:** Register `>= 2` physical FIDO2 security keys per account stored in separate fireproof safes (Microsoft mandates MFA on all portal admins—never leave Break-Glass password-only).',
           '**Wire 60-Second P1 Paging:** Trigger an Azure Monitor Action Group SMS/voice alert whenever either Break-Glass `UserId` appears in `SigninLogs` (success or failure).',
         ],
       },
       {
         stepNumber: 2,
-        title: 'Enable Entra `Protected actions` (Require FIDO2 Tap to Edit/Delete CA Policies)',
+        title: 'Enable Entra Protected actions (Require FIDO2 Tap to Edit/Delete CA Policies)',
         where: 'Roles & admins → Protected actions → + Add protected actions',
         screenshots: [
           {
@@ -648,7 +648,7 @@ New-MgIdentityGovernancePrivilegedAccessGroupEligibilityScheduleRequest -BodyPar
           },
         ],
         clicks: [
-          '**Create Restricted AU:** Navigate to `Roles & admins → Administrative units → + Add`, name it `AU-VIP-Executives-And-SOC`, set **`Restricted management administrative unit = Yes`** (immutable after creation!), and add C-Suite, Finance wire approvers, and SOC staff.',
+          '**Create Restricted AU:** Navigate to `Roles & admins → Administrative units → + Add`, name it `AU-VIP-Executives-And-SOC`, set **`Restricted management administrative unit = Yes`** (immutable after creation), and add C-Suite, Finance wire approvers, and SOC staff.',
           '**Block Lateral Helpdesk Resets:** Any tenant-wide `User Administrator`, `Helpdesk Administrator`, or `Authentication Administrator` now receives `HTTP 403 Authorization_RequestDenied` if they attempt to reset a protected VIP\'s password, MFA, or TAP.',
         ],
       },
@@ -736,14 +736,14 @@ New-MgDirectoryAdministrativeUnit -BodyParameter @{
             ['`AuditLogs`', 'Very Low (`~1–2%`)', '**Analytics Tier** (Real-time Sentinel rules)', 'Every role, CA, app, secret & user mutation—tiny and essential'],
             ['`SignInLogs` (Interactive)', 'Low-Medium (`~10%`)', '**Analytics Tier** (Real-time Sentinel rules)', 'Human logins, MFA prompts, Device Code interactive legs'],
             ['`RiskyUsers` / `UserRiskEvents`', 'Tiny (`< 1%`)', '**Analytics Tier** (Real-time Sentinel rules)', 'High-signal Identity Protection detections'],
-            ['`NonInteractiveUserSignInLogs`', '**Massive (`75–85%` of GB!)**', '**Basic / Auxiliary Tier**', 'Silent hourly token refreshes—Basic tier slashes Sentinel GB cost by `~75%` while keeping incident KQL search'],
+            ['`NonInteractiveUserSignInLogs`', '**Massive (`75–85%` of GB)**', '**Basic / Auxiliary Tier**', 'Silent hourly token refreshes—Basic tier slashes Sentinel GB cost by `~75%` while keeping incident KQL search'],
             ['`ServicePrincipalSignInLogs`', 'Medium-High (`~10–15%`)', '**Basic Tier** (or Analytics with Workload UEBA)', 'Daemon `client_credentials` calls—critical during OAuth breach forensics'],
           ],
         },
       },
       {
         stepNumber: 2,
-        title: 'Switch Noisy `AADNonInteractiveUserSignInLogs` Table to `Basic` Plan',
+        title: 'Switch Noisy AADNonInteractiveUserSignInLogs Table to Basic Plan',
         where: 'Azure Portal → Log Analytics Workspace → Tables → `AADNonInteractiveUserSignInLogs` → Manage table',
         screenshots: [
           {
@@ -814,7 +814,7 @@ Update-AzOperationalInsightsTable -ResourceGroupName "<RG-SENTINEL>" -WorkspaceN
     steps: [
       {
         stepNumber: 1,
-        title: 'Roll Back a Misconfigured CA Policy Edit in 60 Seconds via `oldValue` JSON',
+        title: 'Roll Back a Misconfigured CA Policy Edit in 60 Seconds via oldValue JSON',
         where: 'Monitoring & health → Audit logs → Filter Service: `Conditional Access` → Modified Properties',
         screenshots: [
           {
@@ -824,7 +824,7 @@ Update-AzOperationalInsightsTable -ResourceGroupName "<RG-SENTINEL>" -WorkspaceN
         ],
         clicks: [
           '**Locate Policy Mutation Event:** Open `Monitoring & health → Audit logs` and filter `Service = Conditional Access`, `Activity = Update conditional access policy`.',
-          '**Copy Complete Pre-Edit JSON:** Click the event → open the **`Modified Properties`** tab. Entra stores the **100% complete Graph JSON definition** of the prior working policy inside `oldValue`!',
+          '**Copy Complete Pre-Edit JSON:** Click the event → open the **`Modified Properties`** tab. Entra stores the **100% complete Graph JSON definition** of the prior working policy inside `oldValue`.',
           '**Patch Policy Back Instantly:** Feed that `oldValue` JSON payload into `Update-MgIdentityConditionalAccessPolicy` (Tab 4 script) to revert a bad production edit in under 60 seconds.',
         ],
       },
@@ -848,7 +848,7 @@ Update-AzOperationalInsightsTable -ResourceGroupName "<RG-SENTINEL>" -WorkspaceN
           rows: [
             ['`Set domain authentication` / `Set federation settings`', '**Golden SAML Backdoor:** Converts managed domain to rogue attacker IdP', '**P1 Critical:** Revert domain to `Managed`, revoke tokens, rotate Break-Glass'],
             ['`Add service principal credentials`', '**Midnight Blizzard Vector:** Injects backdoor secret/cert onto local SPN', 'Verify change ticket; delete unauthorized `KeyCredentials` / `PasswordCredentials`'],
-            ['`Add app role assignment to service principal`', '**God-Mode OAuth Escalation:** Grants tenant-wide Graph `Application` scope', 'Inspect `AppRoleId` granted; revoke immediately if `Mail.*` / `Directory.*` / `RoleManagement.*`'],
+            ['`Add app role assignment to service principal`', '**App-Only OAuth Escalation:** Grants tenant-wide Graph `Application` scope', 'Inspect `AppRoleId` granted; revoke immediately if `Mail.*` / `Directory.*` / `RoleManagement.*`'],
             ['`Add member to role` (outside `LoggedByService == PIM`)', '**Standing Privilege Escalation:** Permanent Tier-0 role assignment', 'Verify PIM bypass authorization; remove standing assignment & audit actor session'],
             ['`Update / Delete conditional access policy`', '**Defense Evasion:** Disables CA policy or injects attacker exclusion group', 'Diff `oldValue` vs `newValue` JSON; revert unauthorized state/exclusion edits'],
             ['`Update policy` (`CrossTenantAccess` / `Authorization`)', '**B2B Trust Tampering:** Enables inbound Device Trust or open user consent', 'Verify partner Tenant GUID & revert unauthorized `InboundTrust` / consent changes'],
@@ -873,7 +873,7 @@ Update-AzOperationalInsightsTable -ResourceGroupName "<RG-SENTINEL>" -WorkspaceN
       ],
       nuances: [
         {
-          title: 'Deleted CA Policy (`Deleted Policies` Blade) vs. Edited CA Policy (`AuditLogs.oldValue`)',
+          title: 'Deleted CA Policy (Deleted Policies Blade) vs. Edited CA Policy (AuditLogs.oldValue)',
           body: 'If an admin **deletes** a CA policy, restore it natively within 30 days under `Protection → Conditional Access → Deleted policies (Preview)`. If an admin **edits** a live CA policy and breaks logins, restore its exact prior configuration from `AuditLogs` `modifiedProperties[0].oldValue`.',
         },
       ],
@@ -991,7 +991,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
         {
           tag: 'MUTUALLY EXCLUSIVE TRAP',
           color: 'rose',
-          item: 'NEVER Enable `Security Defaults` in a Tenant Running Conditional Access!',
+          item: 'NEVER Enable `Security Defaults` in a Tenant Running Conditional Access',
           note: 'Entra blocks `Security Defaults` and `Conditional Access` from running together—enabling Security Defaults forces you to turn OFF every Conditional Access policy in your tenant. Mark `Enable Security Defaults` as `Resolved through alternate mitigation` instead.',
         },
       ],
@@ -1048,7 +1048,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
     steps: [
       {
         stepNumber: 1,
-        title: 'Diff Historical `/v1.0/security/secureScores` Snapshots Automatically',
+        title: 'Diff Historical /v1.0/security/secureScores Snapshots Automatically',
         where: 'Azure Automation / GitHub Actions Scheduled Runbook (`Get-MgSecuritySecureScore`)',
         screenshots: [
           {
@@ -1080,7 +1080,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       ],
       nuances: [
         {
-          title: 'Combine Score Drift Alerts With `Export-Entra` / `Microsoft365DSC`',
+          title: 'Combine Score Drift Alerts With Export-Entra / Microsoft365DSC',
           body: '`Get-MgSecuritySecureScore` pinpoints **which control** lost points (e.g. `AdminMFA` dropped `10 → 7`); pairing it with nightly JSON exports (Tab 4 script) or `Microsoft365DSC` reveals the **exact group or user GUID** responsible for the regression.',
         },
       ],

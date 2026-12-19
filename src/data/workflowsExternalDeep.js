@@ -27,7 +27,7 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
           '**Close Default Enumeration Leak:** Microsoft\'s middle default (`10dae51f...`) allows any invited vendor to query Graph/PowerShell and dump your full employee org chart, UPNs, and security group names.',
         ],
         fieldTable: {
-          title: 'Entra ID Guest User Access Permission Levels (`AuthorizationPolicy.GuestUserRoleId`)',
+          title: 'Entra ID Guest User Access Permission Levels (AuthorizationPolicy.GuestUserRoleId)',
           headers: ['Portal Option', 'Role Template GUID', 'What an External Guest Can Enumerate via Graph / Portal'],
           rows: [
             ['Same access as members (most inclusive)', '`a0b1b346-4d3e-4e8b-98f8-753987be4970`', '**NEVER USE:** Full member directory read, app enumeration & group creation'],
@@ -38,7 +38,7 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
       },
       {
         stepNumber: 2,
-        title: 'Restrict B2B Invitations to Vetted `Guest Inviter` Role Holders',
+        title: 'Restrict B2B Invitations to Vetted Guest Inviter Role Holders',
         where: 'External collaboration settings → Guest invite settings',
         screenshots: [
           {
@@ -90,7 +90,7 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
           body: 'Partners without Entra ID or a Microsoft Account (e.g. Google Workspace or custom mail servers) authenticate via **Email One-Time Passcode** (`30-minute` code). Email OTP only proves inbox ownership (`single-factor`)—pair it with a Conditional Access policy targeting `All guest and external users → Require MFA` so OTP guests enroll Microsoft Authenticator once in your tenant.',
         },
         {
-          title: 'Keep `External user leave settings = Yes` for GDPR Compliance',
+          title: 'Keep External user leave settings = Yes for GDPR Compliance',
           body: 'Leave `Allow external users to remove themselves from your organization` = `Yes` so external contractors can self-delete their B2B shadow profile cleanly at `myaccount.microsoft.com/organizations`.',
         },
       ],
@@ -133,7 +133,7 @@ Update-MgPolicyAuthorizationPolicy -GuestUserRoleId "2af84b1e-02c8-42b7-82bc-daa
     steps: [
       {
         stepNumber: 1,
-        title: 'Trust Inbound MFA From Entra Tenants (Keep Default Device Trust OFF!)',
+        title: 'Trust Inbound MFA From Entra Tenants (Keep Default Device Trust OFF)',
         where: 'External Identities → Cross-tenant access settings → Default settings → Inbound access → Trust settings',
         screenshots: [
           {
@@ -175,7 +175,7 @@ Update-MgPolicyAuthorizationPolicy -GuestUserRoleId "2af84b1e-02c8-42b7-82bc-daa
           headers: ['Cross-Tenant Pillar', 'Creates `#EXT#` Guest in Directory?', 'Enterprise Governance Baseline'],
           rows: [
             ['**B2B Collaboration** (Standard Guests)', '**Yes** (`userType = Guest`)', 'Inbound MFA Trust = `On` | Default Device Trust = `Off` | Enforce Guest MFA CA'],
-            ['**B2B Direct Connect** (Teams Shared Channels)', '**No!** (Zero local `#EXT#` user object)', 'Default = `Blocked` | Enable per-partner mutual Inbound/Outbound override only'],
+            ['**B2B Direct Connect** (Teams Shared Channels)', '**No** (Zero local `#EXT#` user object)', 'Default = `Blocked` | Enable per-partner mutual Inbound/Outbound override only'],
             ['**Tenant Restrictions v2 (TRv2)** (Outbound)', 'N/A (Governs corporate PC egress)', 'Blocks employees on corporate endpoints from signing into unauthorized external M365 tenants'],
           ],
         },
@@ -209,16 +209,16 @@ Update-MgPolicyAuthorizationPolicy -GuestUserRoleId "2af84b1e-02c8-42b7-82bc-daa
           tag: 'SMS MFA TRUST CAVEAT',
           color: 'rose',
           item: 'Basic `Require MFA` Accepts Weak Partner SMS If Inbound MFA Trust Is Enabled',
-          note: 'For sensitive M&A or regulated data rooms, require Conditional Access **Authentication Strength → Phishing-resistant MFA** for guests—Entra inspects exact cross-tenant `authnmethodsreferences` FIDO2/WHfB claims!',
+          note: 'For sensitive M&A or regulated data rooms, require Conditional Access **Authentication Strength → Phishing-resistant MFA** for guests—Entra inspects exact cross-tenant `authnmethodsreferences` FIDO2/WHfB claims.',
         },
       ],
       nuances: [
         {
-          title: 'SOC Blind Spot: Teams Shared Channels Create Zero `#EXT#` Accounts',
+          title: 'SOC Blind Spot: Teams Shared Channels Create Zero #EXT# Accounts',
           body: 'External participants in **B2B Direct Connect** (Teams Shared Channels) collaborate seamlessly without tenant-switching and **do not appear** under `Users → All users`. Audit their access via `SigninLogs` (`where HomeTenantId != ResourceTenantId and CrossTenantAccessType has "b2bDirectConnect"`) and Purview Unified Audit Logs.',
         },
         {
-          title: 'Why Universal TRv2 Replaces Legacy Proxy Header v1 (`Restrict-Access-To-Tenants`)',
+          title: 'Why Universal TRv2 Replaces Legacy Proxy Header v1 (Restrict-Access-To-Tenants)',
           body: 'Legacy TRv1 relied on corporate HTTPS proxy SSL decryption—breaking certificate-pinned apps and failing off-VPN. **Universal TRv2** enforces policy directly inside the Windows **Web Account Manager (WAM)** OS token broker and Edge even when working remotely without SSL inspection.',
         },
       ],
@@ -311,7 +311,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       },
       {
         stepNumber: 3,
-        title: 'Map `userType = Member`, GAL Visibility (`showInAddressList`) & Scope',
+        title: 'Map userType = Member, GAL Visibility (showInAddressList) & Scope',
         where: '[SOURCE TENANT] Configuration → Users and groups & Mappings → Provision on demand',
         screenshots: [
           {
@@ -335,7 +335,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
             ['`userType`', 'Constant: `Member` (M&A / Sister Co) or `Guest`', '`Member` removes `[Guest]` UX friction while retaining home-tenant B2B authentication'],
             ['`showInAddressList`', 'Constant: `True`', 'Makes synced B2B accounts visible in Target Tenant\'s Exchange Global Address List (GAL)'],
             ['`displayName`', '`Append([displayName], " (Contoso UK)")`', 'Distinguishes subsidiary affiliation clearly in Teams and Outlook People Picker'],
-            ['`alternativeSecurityIds`', 'Default System Mapping (**Never delete!**)', 'Cryptographic B2B NetID anchor linking Target shadow user to Source home account'],
+            ['`alternativeSecurityIds`', 'Default System Mapping (**Never delete.**)', 'Cryptographic B2B NetID anchor linking Target shadow user to Source home account'],
           ],
         },
       },
@@ -352,7 +352,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
           tag: 'PREVENT GUEST DAISY-CHAINS',
           color: 'rose',
           item: 'Mandatory Source Scoping Filter: `userType EQUALS "Member"`',
-          note: 'Without `userType EQUALS "Member"`, an external 3rd-party vendor Guest added to a broad group in Tenant A could cascade onward into Tenant B as an internal `Member`!',
+          note: 'Without `userType EQUALS "Member"`, an external 3rd-party vendor Guest added to a broad group in Tenant A could cascade onward into Tenant B as an internal `Member`.',
         },
       ],
       nuances: [
@@ -361,7 +361,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
           body: 'Cross-Tenant Sync provisions **user objects only**. To auto-assign Target Tenant apps or licenses, map `department` or `extensionAttribute1` = `"SyncFromTenantA"` on synced users, then build **Dynamic User Groups** in the Target Tenant matching `(user.extensionAttribute1 -eq "SyncFromTenantA")`.',
         },
         {
-          title: 'Keep `Apply this mapping = Always` on `mail` and `displayName`',
+          title: 'Keep Apply this mapping = Always on mail and displayName',
           body: 'While the B2B `#EXT#` UPN is set at creation, setting `mail`, `displayName`, `jobTitle`, and `department` to `Apply: Always` ensures marriage/rebrand updates propagate cleanly into Target Tenant\'s GAL within 40 minutes.',
         },
       ],
@@ -404,7 +404,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
     steps: [
       {
         stepNumber: 1,
-        title: 'Track Sponsors & Purge Abandoned `PendingAcceptance` Invites > 60 Days',
+        title: 'Track Sponsors & Purge Abandoned PendingAcceptance Invites > 60 Days',
         where: 'Users → All users → Filter: `User type == Guest` & `Invitation accepted == No`',
         screenshots: [
           {
@@ -428,7 +428,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
           },
         ],
         clicks: [
-          '**Scope Dynamic Future Teams:** Select `Teams + Groups → All Microsoft 365 groups with guest users` (automatically enrolls newly created Teams!) and set `Users to review` = `Guest users only`.',
+          '**Scope Dynamic Future Teams:** Select `Teams + Groups → All Microsoft 365 groups with guest users` (automatically enrolls newly created Teams) and set `Users to review` = `Guest users only`.',
           '**Assign Owners + Fallback:** Set `Reviewers` = `Group owners`, configure your IAM Governance group as `Fallback reviewers`, and enable `No sign-in within 30 days` decision helpers.',
           '**Enforce Full Tenant Eviction on Denial:** Enable `Auto apply results to resource`, set `If reviewers don\'t respond` = `Remove access`, and choose **`Block user from signing-in for 30 days, then remove user from the tenant`**.',
         ],
@@ -463,7 +463,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       ],
       nuances: [
         {
-          title: 'SharePoint Site Guest Expiration vs. Entra Access Reviews (Use Both!)',
+          title: 'SharePoint Site Guest Expiration vs. Entra Access Reviews (Use Both)',
           body: 'SharePoint Admin Center\'s `Guest access to a site or OneDrive will expire automatically after X days` (`90d`) **only** expires ad-hoc folder/file shares—it does **not** expire Microsoft 365 Group or Teams memberships. Pair SharePoint 90-day ad-hoc link expiration with Entra Quarterly Guest Access Reviews.',
         },
       ],

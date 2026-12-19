@@ -14,7 +14,7 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
     steps: [
       {
         stepNumber: 1,
-        title: 'Select `Security` vs. `Microsoft 365` Group & Dynamic Membership Type',
+        title: 'Select Security vs. Microsoft 365 Group & Dynamic Membership Type',
         where: 'Groups → All groups → + New group',
         screenshots: [
           {
@@ -30,7 +30,7 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
       },
       {
         stepNumber: 2,
-        title: 'Author Leak-Proof Dynamic Expressions & Test in `Validate Rules`',
+        title: 'Author Leak-Proof Dynamic Expressions & Test in Validate Rules',
         where: 'Dynamic membership rules → Edit → Rule syntax  |  Validate Rules (Preview)',
         screenshots: [
           {
@@ -62,7 +62,7 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
       },
       {
         stepNumber: 3,
-        title: 'Monitor Evaluation Status & Use `Pause processing` Before Bulk HR Changes',
+        title: 'Monitor Evaluation Status & Use Pause processing Before Bulk HR Changes',
         where: 'Groups → [Group] → Overview (`Dynamic rule processing status`)  |  Groups → General',
         screenshots: [
           {
@@ -87,17 +87,17 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
         {
           tag: 'NEVER USE FOR TIER-0 RBAC',
           color: 'rose',
-          item: 'Never Grant Privileged Admin Roles via HR Attribute Dynamic Groups!',
+          item: 'Never Grant Privileged Admin Roles via HR Attribute Dynamic Groups',
           note: 'If `Global Admin` or a CA exclusion depended on `user.jobTitle -eq "IT Architect"`, an HR clerk or compromised Workday connector editing `jobTitle` would escalate an account to Tier-0.',
         },
       ],
       nuances: [
         {
-          title: '`memberOf` Dynamic Rule Preview Limitations (Read Before Using!)',
+          title: 'memberOf Dynamic Rule Preview Limitations (Read Before Using)',
           body: 'Rules using `user.memberOf -any (group.objectId -in ["<GUID>"])` have four strict limits: (1) cannot combine with any other attribute operator (like `user.department`) in the same rule, (2) does **not** evaluate nested groups recursively, (3) caps at `50` source groups per rule (`500` `memberOf` dynamic groups per tenant), and (4) cannot reference another `memberOf` dynamic group.',
         },
         {
-          title: 'On-Premises `extensionAttribute1..15` Mapping in Cloud Rules',
+          title: 'On-Premises extensionAttribute1..15 Mapping in Cloud Rules',
           body: 'AD DS `extensionAttribute1` through `extensionAttribute15` sync natively via Entra Connect / Cloud Sync and are referenced in Dynamic Rules as `user.extensionAttribute1` (or `extension_<AppIdWithoutHyphens>_attrName` for custom directory schema extensions).',
         },
       ],
@@ -122,7 +122,7 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
 | project TimeGenerated, OperationName, Actor, GroupName, Result
 | order by TimeGenerated desc`,
     diagnosticPs: `Connect-MgGraph -Scopes "Group.Read.All" -NoWelcome
-# Audit all Dynamic User Groups missing mandatory "userType -eq Member" or "accountEnabled -eq true" guardrails!
+# Audit all Dynamic User Groups missing mandatory "userType -eq Member" or "accountEnabled -eq true" guardrails
 Get-MgGroup -Filter "groupTypes/any(g:g eq 'DynamicMembership')" -All -Property Id,DisplayName,MembershipRule,MembershipRuleProcessingState |
   Where-Object {
       $_.MembershipRule -match "user\\." -and ($_.MembershipRule -notmatch "userType" -or $_.MembershipRule -notmatch "accountEnabled")
@@ -156,7 +156,7 @@ $Grp = New-MgGroup -BodyParameter @{
     steps: [
       {
         stepNumber: 1,
-        title: 'Layer Base & Add-On SKU Groups Cleanly (`M365AdminCenter` / `Entra Licenses`)',
+        title: 'Layer Base & Add-On SKU Groups Cleanly (M365AdminCenter / Entra Licenses)',
         where: 'Billing → Licenses → All products → [Product SKU] → Licensed groups → + Assign',
         screenshots: [
           {
@@ -166,7 +166,7 @@ $Grp = New-MgGroup -BodyParameter @{
         ],
         clicks: [
           '**Design Additive License Groups:** Create dedicated flat groups per SKU (`SG-LIC-Base-M365E3`, `SG-LIC-Addon-E5Security`, `SG-LIC-Addon-Copilot`)—Entra merges enabled service plans additively across multiple groups while consuming only **1** seat per unique SKU.',
-          '**Assign via M365 Admin Center or Graph:** Open `Microsoft 365 Admin Center → Billing → Licenses → [SKU] → Groups → Assign licenses` (note: Microsoft deprecated the legacy per-group `Licenses` sub-blade inside the Entra portal in favor of M365 Admin Center & `Set-MgGroupLicense`!).',
+          '**Assign via M365 Admin Center or Graph:** Open `Microsoft 365 Admin Center → Billing → Licenses → [SKU] → Groups → Assign licenses` (note: Microsoft deprecated the legacy per-group `Licenses` sub-blade inside the Entra portal in favor of M365 Admin Center & `Set-MgGroupLicense`).',
         ],
       },
       {
@@ -184,7 +184,7 @@ $Grp = New-MgGroup -BodyParameter @{
           },
         ],
         clicks: [
-          '**CRITICAL ORDER OF OPERATIONS:** **Never** strip a user\'s `Direct` E3/E5 license *before* their Group-Based License finishes applying—even a 2-minute unlicensed gap can soft-delete an Exchange mailbox or trigger Teams/Intune deprovisioning!',
+          '**CRITICAL ORDER OF OPERATIONS:** **Never** strip a user\'s `Direct` E3/E5 license *before* their Group-Based License finishes applying—even a 2-minute unlicensed gap can soft-delete an Exchange mailbox or trigger Teams/Intune deprovisioning.',
           '**Step A (Overlap Safely):** Add users to `SG-LIC-Base-M365E5` **first**. A user holding both `Direct` and `Inherited (Group)` paths for the exact same SKU consumes **only 1 license seat**!',
           '**Step B (Strip Direct Path Only):** Once `LicenseAssignmentStates` confirms `State == "Active"` via the Group `AssignedByGroup` GUID, remove strictly the `Direct` assignment (`AssignedByGroup == $null`).',
         ],
@@ -211,17 +211,17 @@ $Grp = New-MgGroup -BodyParameter @{
         {
           tag: 'DATA RETENTION GUARDRAIL',
           color: 'rose',
-          item: 'Enable Purview Retention / Litigation Hold BEFORE Auto-Stripping Leaver E3/E5 Licenses!',
-          note: 'When a leaver drops out of `SG-LIC-M365-E5` on termination day, their Exchange mailbox becomes soft-deleted (purged after **30 days**) unless covered by a Purview Retention Policy or Litigation Hold (which preserves it permanently as an **Inactive Mailbox** at zero license cost!).',
+          item: 'Enable Purview Retention / Litigation Hold BEFORE Auto-Stripping Leaver E3/E5 Licenses',
+          note: 'When a leaver drops out of `SG-LIC-M365-E5` on termination day, their Exchange mailbox becomes soft-deleted (purged after **30 days**) unless covered by a Purview Retention Policy or Litigation Hold (which preserves it permanently as an **Inactive Mailbox** at zero license cost).',
         },
       ],
       nuances: [
         {
-          title: 'Nested Groups Receive ZERO Group-Based Licenses!',
+          title: 'Nested Groups Receive ZERO Group-Based Licenses',
           body: 'Group-Based Licensing evaluates **direct flat members only**. Nesting `SG-Dept-Sales` inside `SG-LIC-M365-E5` grants **zero** licenses to Sales staff—use a Dynamic User Group or assign the SKU directly to `SG-Dept-Sales`.',
         },
         {
-          title: 'Mandatory `UsageLocation` Attribute on Every Synced User',
+          title: 'Mandatory UsageLocation Attribute on Every Synced User',
           body: 'Microsoft legally cannot activate regional telecom/crypto service plans without a 2-letter ISO-3166 country code (`UsageLocation`, e.g. `"US"`, `"GB"`, `"AU"`). Populate `msExchUsageLocation` in on-prem AD during user creation so GBL succeeds on the very first sync.',
         },
       ],
@@ -259,7 +259,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,UsageLocation,LicenseAssignmentSt
       }
   } | Format-Table -AutoSize`,
     deployPs: `Connect-MgGraph -Scopes "User.ReadWrite.All", "Directory.Read.All" -NoWelcome
-# SAFE ZERO-OUTAGE CUTOVER: Remove Direct SKU ONLY on users who ALREADY hold an Active Group-Inherited copy of that exact SKU!
+# SAFE ZERO-OUTAGE CUTOVER: Remove Direct SKU ONLY on users who ALREADY hold an Active Group-Inherited copy of that exact SKU
 $TargetSkuId = "<SKU-GUID-E.G.-SPE_E5>"
 Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach-Object {
     $Direct    = $_.LicenseAssignmentStates | Where-Object { $_.SkuId -eq $TargetSkuId -and $null -eq $_.AssignedByGroup }
@@ -275,7 +275,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
     id: 'GRP-03',
     domainId: 'groups-licensing',
     scenarioTag: '3. Role-Assignable Groups & 500 Cap',
-    title: 'Role-Assignable Security Groups (`isAssignableToRole`), Tier-0 Protection & 500 Cap',
+    title: 'Role-Assignable Security Groups (isAssignableToRole), Tier-0 Protection & 500 Cap',
     subtitle: 'Stop Helpdesk/Groups Admins from hijacking Conditional Access exclusions or RBAC groups',
     oneLiner:
       'Prevents Tier-2 helpdesk privilege escalation using `isAssignableToRole` Security Groups while managing Entra\'s hard 500-group tenant quota.',
@@ -285,7 +285,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
     steps: [
       {
         stepNumber: 1,
-        title: 'Enable `isAssignableToRole = Yes` at Creation for All Tier-0 & CA Exclusion Groups',
+        title: 'Enable isAssignableToRole = Yes at Creation for All Tier-0 & CA Exclusion Groups',
         where: 'Groups → All groups → + New group → `Microsoft Entra roles can be assigned to the group = Yes`',
         screenshots: [
           {
@@ -294,15 +294,15 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
           },
         ],
         clicks: [
-          '**Close the Tier-2 Escalation Hole:** Any `Groups Administrator` or `User Administrator` can add themselves to a **standard** Security Group! If that standard group is excluded from a Conditional Access policy or holds Azure Subscription `Owner`, a Tier-2 helpdesk admin instantly escalates to Tier-0.',
-          '**Flip Switch at Creation Time (`Immutable`):** Set `Microsoft Entra roles can be assigned to the group` = `Yes` when creating **any** group used for Entra Roles, Conditional Access exclusions, or Tier-0 Azure RBAC—even if you never attach an Entra directory role to it!',
+          '**Close the Tier-2 Escalation Hole:** Any `Groups Administrator` or `User Administrator` can add themselves to a **standard** Security Group. If that standard group is excluded from a Conditional Access policy or holds Azure Subscription `Owner`, a Tier-2 helpdesk admin instantly escalates to Tier-0.',
+          '**Flip Switch at Creation Time (`Immutable`):** Set `Microsoft Entra roles can be assigned to the group` = `Yes` when creating **any** group used for Entra Roles, Conditional Access exclusions, or Tier-0 Azure RBAC—even if you never attach an Entra directory role to it.',
         ],
         fieldTable: {
-          title: 'Standard Security Group vs. Role-Assignable Security Group (`isAssignableToRole = true`)',
+          title: 'Standard Security Group vs. Role-Assignable Security Group (isAssignableToRole = true)',
           headers: ['Security Property', 'Standard Security Group (`No`)', 'Role-Assignable Group (`Yes`)'],
           rows: [
             ['Who Can Edit Members?', '`User Admin`, `Groups Admin`, `Exchange/Intune Admin`, Owners', '**ONLY** `Global Admin`, `Privileged Role Admin`, or explicit Group Owners'],
-            ['Can Helpdesk Reset a Member\'s Password?', '**Yes!** Any `Helpdesk/User Admin` can reset members', '**BLOCKED!** Only `Global Admin` or `Privileged Auth Admin` can reset members!'],
+            ['Can Helpdesk Reset a Member\'s Password?', '**Yes:** Any `Helpdesk/User Admin` can reset members', '**Blocked:** Only `Global Admin` or `Privileged Auth Admin` can reset members'],
             ['Supports Dynamic Membership?', 'Yes (`Dynamic User` / `Dynamic Device`)', '**No** (`Assigned` only — supports **PIM for Groups** JIT)'],
             ['Supports Nested Child Groups?', 'Yes (in supported workloads)', '**No** (Flat user/SPN members only)'],
             ['Tenant Quota Ceiling', 'Unlimited (directory object quota)', '**Hard limit: `500` groups per Entra tenant**'],
@@ -322,7 +322,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
         ],
         clicks: [
           '**Reserve the 500 Quota Strictly for Entra Roles & CA Exclusions:** Do **not** waste `isAssignableToRole = true` on hundreds of Tier-2 Azure Resource Group `Reader`/`Contributor` groups.',
-          '**Use `PIM for Groups` With Standard Groups for Azure/SQL RBAC:** Standard Security Groups (`isAssignableToRole = false`) work natively inside **PIM for Groups** for Azure Subscription RBAC, Intune Scope Tags, and AD Group Writeback without consuming a single slot of your `500` quota! (Place them inside a **Restricted Management AU** if you also want to block `Groups Admins` from editing them!)',
+          '**Use `PIM for Groups` With Standard Groups for Azure/SQL RBAC:** Standard Security Groups (`isAssignableToRole = false`) work natively inside **PIM for Groups** for Azure Subscription RBAC, Intune Scope Tags, and AD Group Writeback without consuming a single slot of your `500` quota. (Place them inside a **Restricted Management AU** if you also want to block `Groups Admins` from editing them.)',
         ],
       },
     ],
@@ -337,13 +337,13 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
         {
           tag: 'HIDDEN PASSWORD-RESET SHIELD',
           color: 'emerald',
-          item: 'Members of Role-Assignable Groups Automatically Gain Tier-0 Password Reset Protection!',
-          note: 'The moment a user is an active member of **any** `isAssignableToRole = true` group, Entra automatically blocks standard `User Administrators`, `Helpdesk Administrators`, and `Authentication Administrators` from resetting their password or MFA—even if that group holds zero Entra roles!',
+          item: 'Members of Role-Assignable Groups Automatically Gain Tier-0 Password Reset Protection',
+          note: 'The moment a user is an active member of **any** `isAssignableToRole = true` group, Entra automatically blocks standard `User Administrators`, `Helpdesk Administrators`, and `Authentication Administrators` from resetting their password or MFA—even if that group holds zero Entra roles.',
         },
       ],
       nuances: [
         {
-          title: 'Beware Making Regular Users `Owners` of a Role-Assignable Group',
+          title: 'Beware Making Regular Users Owners of a Role-Assignable Group',
           body: 'An `Owner` of a Role-Assignable Group can add anyone (including themselves) as a member without `Privileged Role Administrator`. Leave `Owners` **empty** (managed solely by PIM-elevated `Privileged Role Admins`) or govern the `Owner` role itself via **PIM for Groups**.',
         },
         {
@@ -404,7 +404,7 @@ New-MgGroup -BodyParameter @{
     steps: [
       {
         stepNumber: 1,
-        title: 'Restrict Self-Service M365 Group & Teams Creation via `Group.Unified`',
+        title: 'Restrict Self-Service M365 Group & Teams Creation via Group.Unified',
         where: 'Groups → Settings → General  +  Graph `directorySettings` (`Group.Unified`)',
         screenshots: [
           {
@@ -414,7 +414,7 @@ New-MgGroup -BodyParameter @{
         ],
         clicks: [
           '**Lock Portal Security Group Creation:** Open `Groups → Settings → General` and set `Self-service group management → Restrict user ability to access groups features in My Groups` / `Users can create security groups` = `No`.',
-          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups! Configure the `Group.Unified` directory setting via Graph PowerShell (Tab 4 script) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
+          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups. Configure the `Group.Unified` directory setting via Graph PowerShell (Tab 4 script) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
         ],
       },
       {
@@ -438,7 +438,7 @@ New-MgGroup -BodyParameter @{
             ['**Security Group Creation**', '`AuthorizationPolicy` (`AllowedToCreateSecurityGroups`)', 'Set to **`$false`** — prevents employees from creating shadow security groups'],
             ['**M365 Group / Teams Creation**', '`Group.Unified` (`EnableGroupCreation` + `AllowedGroupId`)', '`EnableGroupCreation = false`; allow only trained `SG-Allowed-TeamsCreators` (or IT Request Bot)'],
             ['**Naming Policy & Blocked Words**', '`Groups → Naming policy` (P1 required)', 'Prefix `TEAM_[GroupName]_[Department]` + block `CEO, HR, Payroll, SOC` (`Global/Groups/User Admins` are exempt)'],
-            ['**Group Expiration Lifetime**', '`Groups → Expiration` (`180` or `365` days)', '**`180` or `365` days**; active Teams/SPO/Outlook workspaces **auto-renew silently** with zero owner clicks!'],
+            ['**Group Expiration Lifetime**', '`Groups → Expiration` (`180` or `365` days)', '**`180` or `365` days**; active Teams/SPO/Outlook workspaces **auto-renew silently** with zero owner clicks'],
             ['**Ownerless Fallback Contact**', '`Email contact for groups with no owners`', '`it-governance@contoso.com` (+ turn on M365 Admin Center **Ownerless Group Policy** to prompt active members)'],
           ],
         },
@@ -460,7 +460,7 @@ New-MgGroup -BodyParameter @{
         clicks: [
           '**Configure Lifetime & Fallback DL:** Open `Groups → Settings → Expiration`, set `Group lifetime (in days)` = `180` (or `365`), and set `Email contact for groups with no owners` = `iam-governance@contoso.com`.',
           '**Pilot Then Expand to `All`:** Start with `Enable expiration for these Microsoft 365 groups` = `Selected` (up to `500` pilot groups), then switch to `All`.',
-          '**Zero Friction on Active Teams:** Entra automatically renews any M365 Group that records SharePoint file views, Teams channel messages, or Outlook group email reads—owners only receive 30/15/1-day renewal emails if a workspace is genuinely dead!',
+          '**Zero Friction on Active Teams:** Entra automatically renews any M365 Group that records SharePoint file views, Teams channel messages, or Outlook group email reads—owners only receive 30/15/1-day renewal emails if a workspace is genuinely dead.',
         ],
       },
     ],
@@ -475,13 +475,13 @@ New-MgGroup -BodyParameter @{
         {
           tag: '30-DAY RESTORE SAFETY NET',
           color: 'emerald',
-          item: 'Expired M365 Groups Soft-Delete for 30 Days (Full Teams + SharePoint + Mailbox Restore!)',
+          item: 'Expired M365 Groups Soft-Delete for 30 Days (Full Teams + SharePoint + Mailbox Restore)',
           note: 'When an abandoned M365 Group expires, its Team, SharePoint site, Planner tasks, and Mailbox sit in `Groups → Deleted groups` for **30 days** (`Restore-MgDirectoryDeletedItem`) before permanent purge—and Purview Retention Policies still preserve held content.',
         },
       ],
       nuances: [
         {
-          title: 'Expiration Applies ONLY to `Microsoft 365` Groups (Not `Security` Groups!)',
+          title: 'Expiration Applies ONLY to Microsoft 365 Groups (Not Security Groups)',
           body: 'Entra\'s native Group Expiration blade governs `Unified` (**Microsoft 365**) groups only. Standard **Security Groups** never auto-expire via this blade—govern Security Group memberships via **Entra Access Reviews** or **PIM for Groups**.',
         },
         {
@@ -492,7 +492,7 @@ New-MgGroup -BodyParameter @{
     },
     troubleshootingFixes: [
       {
-        issue: 'Disabled `Users can create Microsoft 365 groups` in Entra portal, yet employees can STILL create Teams in Microsoft Teams!',
+        issue: 'Disabled `Users can create Microsoft 365 groups` in Entra portal, yet employees can STILL create Teams in Microsoft Teams.',
         cause: 'The Entra portal checkbox only restricts creation inside the Azure/Entra admin portal (`EnableMSStandarditled`); Microsoft Teams, Planner, and SharePoint check the Graph **`Group.Unified`** directory setting (`EnableGroupCreation`).',
         fix: 'Run the Tab 4 `Group.Unified` Graph PowerShell script setting `EnableGroupCreation = "false"` and `GroupCreationAllowedGroupId`.',
       },
@@ -514,7 +514,7 @@ New-MgGroup -BodyParameter @{
 Get-MgBetaDirectorySetting | Where-Object { $_.DisplayName -eq "Group.Unified" } |
   Select-Object -ExpandProperty Values | Format-Table Name, Value -AutoSize
 
-# 2. Find Ownerless Microsoft 365 Groups (Prime sprawl & abandoned data risk!)
+# 2. Find Ownerless Microsoft 365 Groups (Prime sprawl & abandoned data risk)
 Get-MgGroup -Filter "groupTypes/any(c:c eq 'Unified')" -All -Property Id,DisplayName,CreatedDateTime -ExpandProperty Owners |
   Where-Object { $_.Owners.Count -eq 0 } | Select-Object DisplayName, CreatedDateTime, Id | Format-Table -AutoSize`,
     deployPs: `Connect-MgGraph -Scopes "Directory.ReadWrite.All" -NoWelcome
@@ -549,7 +549,7 @@ if ($Existing) {
     steps: [
       {
         stepNumber: 1,
-        title: 'Identify Join Types (`TrustType`) & Spot Duplicate Hostname Patterns',
+        title: 'Identify Join Types (TrustType) & Spot Duplicate Hostname Patterns',
         where: 'Devices → All devices → Manage view → Columns (`Join Type`, `Enabled`, `MDM`, `Activity`, `Registered`)',
         screenshots: [
           {
@@ -566,10 +566,10 @@ if ($Existing) {
           '**Identify Which Record Is Live:** On the physical PC, run `dsregcmd /status` and read `DeviceId` under `Device State`—the Entra row matching that exact `Device ID` is the live OS; the non-matching row is the orphaned ghost.',
         ],
         fieldTable: {
-          title: 'Entra Device Join Types (`TrustType`), PRT Behavior & Deletion Authority Matrix',
+          title: 'Entra Device Join Types (TrustType), PRT Behavior & Deletion Authority Matrix',
           headers: ['Portal Join Type', 'Graph `TrustType`', 'Ownership & PRT Issuance', 'Source of Truth for Deletion'],
           rows: [
-            ['`Microsoft Entra joined`', '`AzureAd`', 'Cloud-native corporate Windows/Autopilot; issues hardware TPM **PRT**', 'Delete in **Intune + Entra** (check Autopilot link first!)'],
+            ['`Microsoft Entra joined`', '`AzureAd`', 'Cloud-native corporate Windows/Autopilot; issues hardware TPM **PRT**', 'Delete in **Intune + Entra** (check Autopilot link first)'],
             ['`Microsoft Entra hybrid joined`', '`ServerAd`', 'On-prem AD Domain-Joined + Entra Connect synced; issues **PRT**', 'Delete/move out of sync scope in **On-Premises AD DS**'],
             ['`Microsoft Entra registered`', '`Workplace`', 'Personal BYOD Windows/macOS/iOS/Android (or Dual-State ghost)', 'Safe to Disable/Delete directly in **Entra**'],
           ],
@@ -577,7 +577,7 @@ if ($Existing) {
       },
       {
         stepNumber: 2,
-        title: 'Block `Dual-State` Duplicates (`BlockAADWorkplaceJoin`) & Fix `Pending` Hybrid Joins',
+        title: 'Block Dual-State Duplicates (BlockAADWorkplaceJoin) & Fix Pending Hybrid Joins',
         where: 'Group Policy / Intune Registry  |  Endpoint `dsregcmd /status`',
         screenshots: [
           {
@@ -586,7 +586,7 @@ if ($Existing) {
           },
         ],
         clicks: [
-          '**Stop Cause #1 (Premature Workplace Join / Dual-State):** If a user adds a work account in `Settings → Accounts → Access work or school` on an AD domain PC *before* Hybrid Join finishes, Windows creates an extra `Entra registered` (`Workplace`) duplicate. Push registry DWORD `HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WorkplaceJoin` → `BlockAADWorkplaceJoin = 1` via GPO onto domain PCs!',
+          '**Stop Cause #1 (Premature Workplace Join / Dual-State):** If a user adds a work account in `Settings → Accounts → Access work or school` on an AD domain PC *before* Hybrid Join finishes, Windows creates an extra `Entra registered` (`Workplace`) duplicate. Push registry DWORD `HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WorkplaceJoin` → `BlockAADWorkplaceJoin = 1` via GPO onto domain PCs.',
           '**Fix Stuck `Registered = Pending` Hybrid Devices:** `Pending` means Entra Connect synced the AD computer object, **before** the PC completed TPM certificate registration (`userCertificate` attribute in AD). Verify line-of-sight to AD + `login.microsoftonline.com`, check SCP via `dsregcmd /status`, and let scheduled task `Automatic-Device-Join` run.',
           '**Stop Cause #2 (USB/PXE Re-Image Ghosts):** Wiping a PC via bare-metal USB/SCCM without retiring its old Entra/Intune record mints a brand-new `DeviceId`—decommission the old `DeviceId` during OSD task sequences.',
         ],
@@ -603,14 +603,14 @@ if ($Existing) {
         {
           tag: 'NEW CORPORATE DEPLOYMENTS',
           color: 'emerald',
-          item: 'Deploy Cloud-Native `Microsoft Entra Joined` Over Legacy `Hybrid Joined` for New Laptops!',
-          note: 'Microsoft explicitly recommends **Entra Joined + Cloud Kerberos Trust** (`WHfB`) for new Windows 11 endpoints—accessing on-prem SMB file shares and AD printers seamlessly with **zero** Hybrid SCP/DC-line-of-sight Autopilot failures!',
+          item: 'Deploy Cloud-Native `Microsoft Entra Joined` Over Legacy `Hybrid Joined` for New Laptops',
+          note: 'Microsoft explicitly recommends **Entra Joined + Cloud Kerberos Trust** (`WHfB`) for new Windows 11 endpoints—accessing on-prem SMB file shares and AD printers seamlessly with **zero** Hybrid SCP/DC-line-of-sight Autopilot failures.',
         },
       ],
       nuances: [
         {
-          title: 'Never Delete an Active `Hybrid joined` (`ServerAd`) Object Directly in Entra!',
-          body: 'Deleting a live `ServerAd` object in the Entra portal invalidates the PC\'s TPM device certificate (`dsregcmd` still thinks it is joined locally while Entra rejects its PRT with `AADSTS700003`!), breaking Conditional Access until `dsregcmd /leave` runs elevated on the endpoint.',
+          title: 'Never Delete an Active Hybrid joined (ServerAd) Object Directly in Entra',
+          body: 'Deleting a live `ServerAd` object in the Entra portal invalidates the PC\'s TPM device certificate (`dsregcmd` still thinks it is joined locally while Entra rejects its PRT with `AADSTS700003`), breaking Conditional Access until `dsregcmd /leave` runs elevated on the endpoint.',
         },
         {
           title: 'Device ID vs. Object ID in PowerShell Cmdlets',
@@ -625,8 +625,8 @@ if ($Existing) {
         fix: 'Confirm `AzureAdJoined : YES` via `dsregcmd /status` on the PC, push `BlockAADWorkplaceJoin = 1` via GPO, and Disable/Delete the `Microsoft Entra registered` (`TrustType == Workplace`) row.',
       },
       {
-        issue: 'Admin accidentally deleted a live Entra Joined / Hybrid Joined device in Entra — user is now blocked by Compliant Device CA!',
-        cause: 'Entra device deletion is permanent (there is **no** Device Recycle Bin!); local TPM key points to a dead `DeviceId`.',
+        issue: 'Admin accidentally deleted a live Entra Joined / Hybrid Joined device in Entra — user is now blocked by Compliant Device CA.',
+        cause: 'Entra device deletion is permanent (there is **no** Device Recycle Bin); local TPM key points to a dead `DeviceId`.',
         fix: 'Open an **elevated** `cmd.exe` on the affected PC and run `dsregcmd /forcerecovery` (for Entra Joined) or `dsregcmd /leave` followed by reboot + `schtasks /Run /TN "\\Microsoft\\Windows\\Workplace Join\\Automatic-Device-Join"` (for Hybrid Joined).',
       },
     ],
@@ -684,17 +684,17 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
         clicks: [
           '**Lower `Maximum number of devices per user` (`50 → 15`):** Caps rogue PRT device registrations if a user account is compromised (default `50` is far too permissive; Dedicated Intune DEM enrollment accounts ignore this cap up to `1,000` devices).',
           '**Enable `Microsoft Entra Local Administrator Password Solution (LAPS)` = `Yes`:** Unlocks native encrypted backup and automatic rotation of unique local admin passwords on Windows 10/11 endpoints via Intune.',
-          '**Audit `Additional local administrators on all Microsoft Entra joined devices`:** Remove individual standing engineers from this global list—grant Workstation Local Admin via **PIM-eligible** role `Microsoft Entra Joined Device Local Administrator` (`9f06204d-73c1-4d4c-880a-6edb90606fd8`) or Cloud LAPS instead!',
+          '**Audit `Additional local administrators on all Microsoft Entra joined devices`:** Remove individual standing engineers from this global list—grant Workstation Local Admin via **PIM-eligible** role `Microsoft Entra Joined Device Local Administrator` (`9f06204d-73c1-4d4c-880a-6edb90606fd8`) or Cloud LAPS instead.',
         ],
         fieldTable: {
           title: 'Entra Device Settings Blade Hardening Baseline',
           headers: ['Device Settings Toggle', 'Recommended Value', 'Enterprise Security & Operational Reason'],
           rows: [
             ['`Users may join devices to Microsoft Entra`', '`Selected` (Autopilot/Pilot group) or `All` + Intune Enrollment Restrictions', 'Pair with Intune Platform Restrictions blocking personal Windows BYOD joins (`AzureAd`)'],
-            ['`Require MFA to register or join devices`', '**`No`!** (Enforce inside Conditional Access instead!)', 'Setting `Yes` here breaks automated Autopilot self-deploying/DEM flows and conflicts with CA'],
+            ['`Require MFA to register or join devices`', '**`No`** (Enforce inside Conditional Access instead)', 'Setting `Yes` here breaks automated Autopilot self-deploying/DEM flows and conflicts with CA'],
             ['`Maximum number of devices per user`', '**`10` or `15`** (Default is `50`)', 'Limits attacker PRT minting sprawl & forces periodic stale device hygiene'],
             ['`Enable Microsoft Entra LAPS`', '**`Yes`**', 'Escrows per-PC randomized local admin passwords with full RBAC `AuditLogs` trail'],
-            ['`Restrict non-admin users from recovering BitLocker`', '**`Yes`**', 'Blocks compromised standard users from reading their own BitLocker recovery key at `myaccount.microsoft.com` to mount drives offline!'],
+            ['`Restrict non-admin users from recovering BitLocker`', '**`Yes`**', 'Blocks compromised standard users from reading their own BitLocker recovery key at `myaccount.microsoft.com` to mount drives offline'],
           ],
         },
       },
@@ -709,8 +709,8 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
           },
         ],
         clicks: [
-          '**Block Standard User BitLocker Key Self-Read:** Toggle **`Restrict non-admin users from recovering the BitLocker key(s) for their owned devices = Yes`**! Otherwise a thief or insider with a phished user session can grab the BitLocker 48-digit recovery key from `myaccount.microsoft.com/device-list` and boot from Linux USB to bypass OS EDR!',
-          '**Delegate Key Recovery Least-Privilege:** Grant helpdesk strictly the `BitLocker Keys Reader` custom role or `Cloud Device Administrator` (every Cloud LAPS password view fires a high-priority `RecoverdeviceLocalAdminPass` event in `AuditLogs` and triggers post-use password rotation via Intune LAPS policy!).',
+          '**Block Standard User BitLocker Key Self-Read:** Toggle **`Restrict non-admin users from recovering the BitLocker key(s) for their owned devices = Yes`**! Otherwise a thief or insider with a phished user session can grab the BitLocker 48-digit recovery key from `myaccount.microsoft.com/device-list` and boot from Linux USB to bypass OS EDR.',
+          '**Delegate Key Recovery Least-Privilege:** Grant helpdesk strictly the `BitLocker Keys Reader` custom role or `Cloud Device Administrator` (every Cloud LAPS password view fires a high-priority `RecoverdeviceLocalAdminPass` event in `AuditLogs` and triggers post-use password rotation via Intune LAPS policy).',
         ],
       },
     ],
@@ -725,14 +725,14 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
         {
           tag: 'FAMOUS AUTOPILOT TRAP',
           color: 'rose',
-          item: 'Keep `Require Multifactor Authentication to register or join devices` = `No` on the Device Settings Blade!',
-          note: 'Microsoft recommends leaving this legacy blade toggle **`No`** and enforcing MFA for device registration strictly via a **Conditional Access** policy targeting `User actions → Register or join devices` (which lets you cleanly exclude Autopilot DEM accounts, MTR rooms, or trusted onboarding networks!).',
+          item: 'Keep `Require Multifactor Authentication to register or join devices` = `No` on the Device Settings Blade',
+          note: 'Microsoft recommends leaving this legacy blade toggle **`No`** and enforcing MFA for device registration strictly via a **Conditional Access** policy targeting `User actions → Register or join devices` (which lets you cleanly exclude Autopilot DEM accounts, MTR rooms, or trusted onboarding networks).',
         },
       ],
       nuances: [
         {
-          title: 'Who Automatically Gets Local `Administrators` Rights on an Entra Joined PC?',
-          body: 'By default on an Entra Joined Windows PC, Entra adds: (1) `Global Administrators` SID, (2) `Microsoft Entra Joined Device Local Administrator` role SID, and (3) **the user who performed the join**! To ensure employees run as **Standard Users** (zero local admin), assign an **Windows Autopilot Deployment Profile** with `User account type = Standard`!',
+          title: 'Who Automatically Gets Local Administrators Rights on an Entra Joined PC?',
+          body: 'By default on an Entra Joined Windows PC, Entra adds: (1) `Global Administrators` SID, (2) `Microsoft Entra Joined Device Local Administrator` role SID, and (3) **the user who performed the join**! To ensure employees run as **Standard Users** (zero local admin), assign an **Windows Autopilot Deployment Profile** with `User account type = Standard`.',
         },
       ],
     },
@@ -753,7 +753,7 @@ Write-Host "[+] Enabled BlockAADWorkplaceJoin = 1 (Prevents Dual-State Entra Reg
     diagnosticPs: `Connect-MgGraph -Scopes "Policy.Read.All", "BitlockerKey.ReadBasic.All" -NoWelcome
 # Check whether non-admin users are currently blocked from reading their own BitLocker keys (CIS L1)
 $AuthPol = Get-MgPolicyAuthorizationPolicy
-Write-Host "DefaultUser AllowedToReadBitlockerKeysForOwnedDevice: $($AuthPol.DefaultUserRolePermissions.AllowedToReadBitlockerKeysForOwnedDevice) (Target: False!)" -ForegroundColor Cyan`,
+Write-Host "DefaultUser AllowedToReadBitlockerKeysForOwnedDevice: $($AuthPol.DefaultUserRolePermissions.AllowedToReadBitlockerKeysForOwnedDevice) (Target: False)" -ForegroundColor Cyan`,
     deployPs: `Connect-MgGraph -Scopes "Policy.ReadWrite.Authorization" -NoWelcome
 # CIS L1 Hardening: Block standard non-admin users from self-reading BitLocker recovery keys on owned corporate laptops
 Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
@@ -786,7 +786,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
         clicks: [
           '**NEVER Delete Immediately at Day 90:** Entra ID has **zero Recycle Bin for deleted device objects**—deleting an encrypted laptop sitting in a drawer during parental/medical leave permanently destroys its **BitLocker recovery keys** and **Cloud LAPS password**!',
           '**Disable First (`AccountEnabled = $false`):** Disabling immediately revokes the device\'s **Primary Refresh Token (PRT)** and blocks Conditional Access while keeping BitLocker & LAPS keys 100% recoverable if the laptop powers back on.',
-          '**Exclude Protected Cohorts:** Filter out Windows Autopilot `[ZTDID]` pre-staged records and on-prem `ServerAd` Hybrid Joined objects (manage Hybrid cleanup in on-prem AD DS!).',
+          '**Exclude Protected Cohorts:** Filter out Windows Autopilot `[ZTDID]` pre-staged records and on-prem `ServerAd` Hybrid Joined objects (manage Hybrid cleanup in on-prem AD DS).',
         ],
       },
       {
@@ -801,18 +801,18 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
         ],
         clicks: [
           '**Verify 30-Day Quarantine Completed:** Filter strictly for devices where `AccountEnabled == $false` **AND** `ApproximateLastSignInDateTime < (Today - 120 days)`.',
-          '**Remove Intune + Entra Cleanly:** Retire/delete the corresponding Intune managed device record first (except active Autopilot hardware hashes still in your asset inventory!), then call `Remove-MgDevice`.',
+          '**Remove Intune + Entra Cleanly:** Retire/delete the corresponding Intune managed device record first (except active Autopilot hardware hashes still in your asset inventory), then call `Remove-MgDevice`.',
         ],
         fieldTable: {
           title: '2-Stage Stale Device Cleanup Thresholds & Mandatory Exclusions Matrix',
           headers: ['Lifecycle Stage / Cohort', 'Inactivity Threshold', 'Automated Action & Safety Guardrail'],
           rows: [
-            ['**Active Grace Window**', '`0 – 89 days` since `ApproximateLastSignInDateTime`', 'Keep `AccountEnabled = $true` (`ApproximateLastSignInDateTime` only updates every `~14 days` ±5d to reduce write churn!)'],
+            ['**Active Grace Window**', '`0 – 89 days` since `ApproximateLastSignInDateTime`', 'Keep `AccountEnabled = $true` (`ApproximateLastSignInDateTime` only updates every `~14 days` ±5d to reduce write churn)'],
             ['**Stage 1: Quarantine (Disable)**', '**`>= 90 days`** inactive (`AzureAd` & `Workplace`)', '`Update-MgDevice -AccountEnabled:$false` — kills PRT immediately; **preserves BitLocker & Cloud LAPS keys**'],
-            ['**Easy Re-Enable Rollback**', 'Days `90 – 119` (Laptop returns from leave)', 'Click **`Enable`** on Entra device blade — instant recovery with zero re-join or BitLocker loss!'],
+            ['**Easy Re-Enable Rollback**', 'Days `90 – 119` (Laptop returns from leave)', 'Click **`Enable`** on Entra device blade — instant recovery with zero re-join or BitLocker loss'],
             ['**Stage 2: Permanent Purge**', '**`>= 120 days`** inactive **AND** `AccountEnabled == $false`', '`Remove-MgDevice` — irreversible purge after 30-day silent quarantine'],
-            ['**Autopilot `ZTDID` Exclusion**', '`systemLabels -contains "M365Managed"` / `[ZTDID]`', '**EXCLUDE from auto-delete!** Deleting an Autopilot-linked Entra stub breaks future Autopilot OOBE provisioning!'],
-            ['**Hybrid Joined (`ServerAd`)**', 'Governed by On-Premises AD `lastLogonTimestamp`', '**EXCLUDE from cloud delete!** Disable/move stale computer in On-Prem AD so Entra Connect syncs deletion cleanly'],
+            ['**Autopilot `ZTDID` Exclusion**', '`systemLabels -contains "M365Managed"` / `[ZTDID]`', '**Exclude from auto-delete:** Deleting an Autopilot-linked Entra stub breaks future Autopilot OOBE provisioning'],
+            ['**Hybrid Joined (`ServerAd`)**', 'Governed by On-Premises AD `lastLogonTimestamp`', '**Exclude from cloud delete:** Disable/move stale computer in On-Prem AD so Entra Connect syncs deletion cleanly'],
           ],
         },
       },
@@ -828,22 +828,22 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
         {
           tag: 'CRITICAL AUTOPILOT WARNING',
           color: 'rose',
-          item: 'Never Delete an Entra Device Object Linked to an Active Windows Autopilot Serial Number!',
-          note: 'Every uploaded Autopilot hardware hash generates a paired shadow Entra device object (`devicePhysicalIds` containing `[ZTDID]`). Deleting that Entra device object in `Devices → All devices` breaks future Autopilot resets on that laptop—only delete Autopilot hardware from `Intune → Devices → Enroll devices → Windows Autopilot → Devices` when physically scrapping/selling the PC!',
+          item: 'Never Delete an Entra Device Object Linked to an Active Windows Autopilot Serial Number',
+          note: 'Every uploaded Autopilot hardware hash generates a paired shadow Entra device object (`devicePhysicalIds` containing `[ZTDID]`). Deleting that Entra device object in `Devices → All devices` breaks future Autopilot resets on that laptop—only delete Autopilot hardware from `Intune → Devices → Enroll devices → Windows Autopilot → Devices` when physically scrapping/selling the PC.',
         },
       ],
       nuances: [
         {
-          title: 'Why `ApproximateLastSignInDateTime` Only Updates Every ~14 Days',
-          body: 'To prevent massive directory write replication on every hourly token refresh, Entra updates a device\'s `ApproximateLastSignInDateTime` **only when the existing timestamp is older than `14 days (±5 days jitter)`**. Never set your Stage-1 stale threshold below **`45–60 days`** (90 days is the enterprise gold standard)!',
+          title: 'Why ApproximateLastSignInDateTime Only Updates Every ~14 Days',
+          body: 'To prevent massive directory write replication on every hourly token refresh, Entra updates a device\'s `ApproximateLastSignInDateTime` **only when the existing timestamp is older than `14 days (±5 days jitter)`**. Never set your Stage-1 stale threshold below **`45–60 days`** (90 days is the standard enterprise baseline).',
         },
       ],
     },
     troubleshootingFixes: [
       {
         issue: 'Employee returned from 4-month parental leave; laptop was Disabled in Stage 1 and fails sign-in with `AADSTS700003 / Device is disabled`',
-        cause: 'Stage-1 quarantine set `AccountEnabled = $false` at Day 90 (protecting the device without deleting it!).',
-        fix: 'Open `Devices → All devices`, search the laptop hostname, and click **`Enable`**—the laptop\'s existing TPM PRT and Intune compliance resume working within 2 minutes with zero re-imaging!',
+        cause: 'Stage-1 quarantine set `AccountEnabled = $false` at Day 90 (protecting the device without deleting it).',
+        fix: 'Open `Devices → All devices`, search the laptop hostname, and click **`Enable`**—the laptop\'s existing TPM PRT and Intune compliance resume working within 2 minutes with zero re-imaging.',
       },
       {
         issue: 'Laptop was already permanently deleted in Stage 2 (Day 120+) and now returned to service',
@@ -859,7 +859,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
 | project TimeGenerated, OperationName, Actor, DeviceName, Result
 | order by TimeGenerated desc`,
     diagnosticPs: `Connect-MgGraph -Scopes "Device.Read.All" -NoWelcome
-# Preview Stage-1 (90d+ Active -> Disable) & Stage-2 (120d+ Already Disabled -> Delete), EXCLUDING Autopilot ZTDID & Hybrid ServerAd!
+# Preview Stage-1 (90d+ Active -> Disable) & Stage-2 (120d+ Already Disabled -> Delete), EXCLUDING Autopilot ZTDID & Hybrid ServerAd
 $Day90  = (Get-Date).AddDays(-90)
 $Day120 = (Get-Date).AddDays(-120)
 
@@ -874,7 +874,7 @@ $Stage1Disable = $CloudDevices | Where-Object { $_.AccountEnabled -eq $true  -an
 $Stage2Delete  = $CloudDevices | Where-Object { $_.AccountEnabled -eq $false -and $_.ApproximateLastSignInDateTime -lt $Day120 }
 Write-Host ("Stage 1 Candidates (Disable >=90d): {0} | Stage 2 Candidates (Delete >=120d & Disabled): {1}" -f $Stage1Disable.Count, $Stage2Delete.Count) -ForegroundColor Cyan`,
     deployPs: `Connect-MgGraph -Scopes "Device.ReadWrite.All" -NoWelcome
-# SAFE STAGE-1 EXECUTION: Disable (Quarantine) non-Autopilot, non-Hybrid devices inactive >= 90 days (Preserves BitLocker & LAPS!)
+# SAFE STAGE-1 EXECUTION: Disable (Quarantine) non-Autopilot, non-Hybrid devices inactive >= 90 days (Preserves BitLocker & LAPS)
 $Cutoff90 = (Get-Date).AddDays(-90)
 $Targets  = Get-MgDevice -All -Property Id,DisplayName,TrustType,AccountEnabled,ApproximateLastSignInDateTime,PhysicalIds |
   Where-Object {

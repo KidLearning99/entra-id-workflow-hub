@@ -68,7 +68,7 @@ export const APPS_DEEP_WORKFLOWS = [
       },
       {
         stepNumber: 3,
-        title: 'Harden Manifest (`accessTokenAcceptedVersion = 2`) & Lock Assignment',
+        title: 'Harden Manifest (accessTokenAcceptedVersion = 2) & Lock Assignment',
         where: 'App registrations → [App] → Manifest & Owners  |  Enterprise App → Properties',
         screenshots: [
           {
@@ -204,7 +204,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       },
       {
         stepNumber: 2,
-        title: 'Restrict `Mail.Read` / `Mail.Send` Daemon App to 1 Mailbox (EXO RBAC for Apps)',
+        title: 'Restrict Mail.Read / Mail.Send Daemon App to 1 Mailbox (EXO RBAC for Apps)',
         where: 'Exchange Online PowerShell (`Connect-ExchangeOnline`)',
         screenshots: [
           {
@@ -220,7 +220,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       },
       {
         stepNumber: 3,
-        title: 'Restrict SharePoint Daemon App to 1 Site Using `Sites.Selected`',
+        title: 'Restrict SharePoint Daemon App to 1 Site Using Sites.Selected',
         where: 'App registrations → API permissions → Microsoft Graph → Application → `Sites.Selected`',
         screenshots: [
           {
@@ -251,7 +251,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       ],
       nuances: [
         {
-          title: 'Removing Scopes in `App registrations` Does NOT Revoke Live Grants!',
+          title: 'Removing Scopes in App registrations Does NOT Revoke Live Grants',
           body: 'Clicking `Remove permission` under `App registrations → API permissions` only edits the static `requiredResourceAccess` manifest. Live OAuth grants (`appRoleAssignments` and `oauth2PermissionGrants`) reside on **`Enterprise applications → Security → Permissions`** and remain active until explicitly revoked there or via `Remove-MgServicePrincipalAppRoleAssignment`.',
         },
         {
@@ -338,7 +338,7 @@ New-MgSitePermission -SiteId "contoso.sharepoint.com,<SITE-GUID>,<WEB-GUID>" -Bo
         ],
         fieldTable: {
           title: 'Section 1 & Section 2 SAML Field Reference',
-          headers: ['SAML Blade Field', 'Expected Value', 'Common Production Gotcha'],
+          headers: ['SAML Blade Field', 'Expected Value', 'Common Production Pitfall'],
           rows: [
             ['`Identifier (Entity ID)`', 'Unique URI of the SaaS SP (e.g. `https://saml.vendor.com/sp`)', 'Case-sensitive; trailing-slash mismatch triggers `AADSTS700016`'],
             ['`Reply URL (ACS URL)`', 'HTTPS endpoint where Entra POSTs `SAMLResponse`', 'Must use `https://`; supports multiple Prod/UAT URLs with 1 Default checked'],
@@ -397,11 +397,11 @@ New-MgSitePermission -SiteId "contoso.sharepoint.com,<SITE-GUID>,<WEB-GUID>" -Bo
       ],
       nuances: [
         {
-          title: 'Why Admins Hit `AADSTS50105` Immediately After SAML Setup',
+          title: 'Why Admins Hit AADSTS50105 Immediately After SAML Setup',
           body: 'Non-gallery SAML apps default to `Properties → Assignment required?` = `Yes`. Even a **Global Administrator** clicking `Test this application` gets blocked with `AADSTS50105` until their user or test group is assigned under `Users and groups`.',
         },
         {
-          title: 'Keep Old `Inactive` Certificate for 48 Hours Post-Cutover',
+          title: 'Keep Old Inactive Certificate for 48 Hours Post-Cutover',
           body: 'Never delete the prior certificate immediately after clicking `Make certificate active`. Retaining it as `Inactive` for 48 hours gives you a 10-second rollback if a secondary vendor cluster node cached the old thumbprint.',
         },
       ],
@@ -508,7 +508,7 @@ Update-MgServicePrincipal -ServicePrincipalId $SpObjectId -NotificationEmailAddr
       },
       {
         stepNumber: 3,
-        title: 'Validate With `Provision on demand` Before Starting 40-Minute Sync',
+        title: 'Validate With Provision on demand Before Starting 40-Minute Sync',
         where: 'Provisioning → Provision on demand → Start provisioning',
         screenshots: [
           {
@@ -543,7 +543,7 @@ Update-MgServicePrincipal -ServicePrincipalId $SpObjectId -NotificationEmailAddr
           body: 'Vendors like AWS IAM Identity Center, Slack, and Atlassian issue SCIM bearer tokens that expire after `365 days`. When a token returns `HTTP 401/403`, Entra places the job in **Quarantine** and halts new-hire onboarding. Track SCIM bearer tokens in your secret rotation calendar and monitor `Quarantine` via the Tab 3 PowerShell audit.',
         },
         {
-          title: 'Avoid `Restart provisioning` on 20k+ User Tenants During Business Hours',
+          title: 'Avoid Restart provisioning on 20k+ User Tenants During Business Hours',
           body: '`Restart provisioning` wipes the sync watermark and re-evaluates every assigned user from scratch (taking hours on large tenants). Use `Provision on demand` to push an urgent new hire or VIP termination in **5 seconds**.',
         },
         {
@@ -663,7 +663,7 @@ Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/servic
           },
         ],
         clicks: [
-          '**Scope Approved Apps Immediately:** Approving an request in `Admin consent requests` grants **tenant-wide** consent (`AllPrincipals`)! Immediately open `Enterprise applications → [App] → Properties`, set `Assignment required?` = `Yes`, and assign only the requester\'s group.',
+          '**Scope Approved Apps Immediately:** Approving an request in `Admin consent requests` grants **tenant-wide** consent (`AllPrincipals`). Immediately open `Enterprise applications → [App] → Properties`, set `Assignment required?` = `Yes`, and assign only the requester\'s group.',
           '**Hunt Legacy User Grants:** Blocking user consent only prevents *future* grants—run the Tab 3 PowerShell hunter to find and revoke pre-existing user-consented `Mail.*`, `Files.*`, and `Chat.*` tokens.',
         ],
       },
@@ -685,7 +685,7 @@ Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/servic
       ],
       nuances: [
         {
-          title: 'Admin Consent Approval Grants `AllPrincipals` Access Until Scoped!',
+          title: 'Admin Consent Approval Grants AllPrincipals Access Until Scoped',
           body: 'Clicking `Review permissions and consent → Accept` inside the Admin Consent Workflow grants consent for **every user in the tenant**. If only a 5-person Marketing team requested the tool, immediately set `Assignment required?` = `Yes` on the new Enterprise App and assign `SG-App-MarketingTool`.',
         },
         {
@@ -785,7 +785,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/polic
           },
         ],
         clicks: [
-          '**Close the Midnight Blizzard Vector:** Attackers with `Cloud Application Administrator` rights can inject backdoor secrets directly onto an **Enterprise Application (`ServicePrincipal`)**—where secrets are invisible on the `App registrations` blade!',
+          '**Close the Midnight Blizzard Vector:** Attackers with `Cloud Application Administrator` rights can inject backdoor secrets directly onto an **Enterprise Application (`ServicePrincipal`)**—where secrets are invisible on the `App registrations` blade.',
           '**Enable Instance Property Lock:** Configure `servicePrincipalLockConfiguration` (`isEnabled = true`, `allProperties = true` or `credentialsWithUsageVerify/Sign = true`) to block local Service Principal credential injection.',
         ],
       },
@@ -802,16 +802,16 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/polic
           tag: '20 CREDENTIAL QUOTA',
           color: 'sky',
           item: 'Maximum 20 Federated Credentials per App Registration',
-          note: 'Do not share 1 monolithic SPN across 50 repos. Create per-workload **User-Assigned Managed Identities** (each supports 20 OIDC federated credentials with zero App Registration needed!).',
+          note: 'Do not share 1 monolithic SPN across 50 repos. Create per-workload **User-Assigned Managed Identities** (each supports 20 OIDC federated credentials with zero App Registration needed).',
         },
       ],
       nuances: [
         {
-          title: 'Attach OIDC Directly to User-Assigned Managed Identities (Skip App Registrations!)',
+          title: 'Attach OIDC Directly to User-Assigned Managed Identities (Skip App Registrations)',
           body: 'If a CI/CD pipeline or AKS pod only calls Azure ARM or Microsoft Graph App Roles (no interactive user Redirect URIs), configure OIDC Federated Credentials directly on an **Azure User-Assigned Managed Identity**—eliminating both App Registration sprawl and secret rotation.',
         },
         {
-          title: 'Block Long-Lived Secrets Tenant-Wide via `appManagementPolicy`',
+          title: 'Block Long-Lived Secrets Tenant-Wide via appManagementPolicy',
           body: 'With **Workload Identities Premium**, enforce a tenant-wide `defaultAppManagementPolicy` blocking `passwordAddition` (Client Secrets) altogether or capping certificate lifetimes to `<= 180 days`.',
         },
       ],
@@ -867,7 +867,7 @@ Update-MgApplication -ApplicationId $AppObjectId -ServicePrincipalLockConfigurat
     steps: [
       {
         stepNumber: 1,
-        title: 'Deploy `>= 2` Private Network Connectors in a Dedicated HA Group',
+        title: 'Deploy >= 2 Private Network Connectors in a Dedicated HA Group',
         where: 'Enterprise applications → Application proxy → Download connector service & + New connector group',
         screenshots: [
           {
@@ -883,7 +883,7 @@ Update-MgApplication -ApplicationId $AppObjectId -ServicePrincipalLockConfigurat
       },
       {
         stepNumber: 2,
-        title: 'Publish App With `Pre Authentication = Microsoft Entra ID` & Custom Domain',
+        title: 'Publish App With Pre Authentication = Microsoft Entra ID & Custom Domain',
         where: 'Application proxy → + Configure an app  (or Enterprise App → Application proxy)',
         screenshots: [
           {
@@ -919,7 +919,7 @@ Update-MgApplication -ApplicationId $AppObjectId -ServicePrincipalLockConfigurat
           },
         ],
         clicks: [
-          '**Grant Resource-Based KCD in AD:** Configure `Set-ADUser` (or `Set-ADComputer`) `-PrincipalsAllowedToDelegateToAccount` on the backend IIS AppPool identity allowing both Connector computer accounts (works across multi-domain forests!).',
+          '**Grant Resource-Based KCD in AD:** Configure `Set-ADUser` (or `Set-ADComputer`) `-PrincipalsAllowedToDelegateToAccount` on the backend IIS AppPool identity allowing both Connector computer accounts (works across multi-domain forests).',
           '**Bind SPN in Entra:** Open `Enterprise App → Single sign-on → Integrated Windows Authentication`, enter `Internal Application SPN` = `HTTP/erp.corp.contoso.local`, choose `On-premises user principal name` (or `SAM account name`), and save.',
         ],
       },
@@ -1002,7 +1002,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/onPremi
     steps: [
       {
         stepNumber: 1,
-        title: 'Define Clean Business `App roles` Inside App Registration',
+        title: 'Define Clean Business App roles Inside App Registration',
         where: 'App registrations → [App] → App roles → + Create app role',
         screenshots: [
           {
@@ -1018,7 +1018,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/onPremi
       },
       {
         stepNumber: 2,
-        title: 'Scope Group Claims Strictly to `Groups assigned to the application`',
+        title: 'Scope Group Claims Strictly to Groups assigned to the application',
         where: 'Enterprise applications → Single sign-on (or App Registration → Token configuration) → + Add groups claim',
         screenshots: [
           {
@@ -1064,11 +1064,11 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/onPremi
       ],
       nuances: [
         {
-          title: 'Why Cloud-Only Entra Groups Vanish When `sAMAccountName` Is Selected',
+          title: 'Why Cloud-Only Entra Groups Vanish When sAMAccountName Is Selected',
           body: 'Cloud-created Entra Security Groups do not have an on-premises `sAMAccountName`. Selecting `sAMAccountName` without checking **`Emit group name for cloud-only groups`** causes Entra to emit AD-synced groups while silently omitting every cloud-native group.',
         },
         {
-          title: 'Flat Group Assignment Required for `Groups assigned to the application`',
+          title: 'Flat Group Assignment Required for Groups assigned to the application',
           body: '`Groups assigned to the application` evaluates groups **directly assigned** under `Enterprise App → Users and groups`. If `User A` sits in `ChildGroup` nested inside `ParentGroup` (assigned to the app), `ParentGroup` is emitted if transitive membership resolves, or assign `ChildGroup` directly for deterministic role mapping.',
         },
       ],

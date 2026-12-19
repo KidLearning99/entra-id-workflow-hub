@@ -4,29 +4,7 @@ import { EXTERNAL_DEEP_WORKFLOWS } from './workflowsExternalDeep.js';
 import { GROUPS_AND_DEVICES_DEEP_WORKFLOWS } from './workflowsGroupsAndDevicesDeep.js';
 import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScoreDeep.js';
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
-
-function deduplicateWorkflowsById(lists) {
-  const seen = new Set();
-  const merged = [];
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      if (!item || !item.id || seen.has(item.id)) continue;
-      seen.add(item.id);
-      merged.push(item);
-    }
-  }
-  return merged;
-}
-
-export const ALL_WORKFLOWS = deduplicateWorkflowsById([
-  CONDITIONAL_ACCESS_WORKFLOWS,
-  APPS_DEEP_WORKFLOWS,
-  EXTERNAL_DEEP_WORKFLOWS,
-  GROUPS_AND_DEVICES_DEEP_WORKFLOWS,
-  RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
-  ORIGINAL_SUGGESTED_WORKFLOWS,
-]);
+import { EXTRA_DEEP_WORKFLOWS } from './workflowsHybridGovAuthDeep.js';
 
 export const DOMAIN_DEFINITIONS = [
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
@@ -45,6 +23,36 @@ export const DOMAIN_DEFINITIONS = [
   { id: 'hybrid-sync', name: 'Hybrid Sync & Kerberos Trust', icon: 'Network', tier: 'ADDITIONAL' },
   { id: 'governance-jml', name: 'JML Lifecycle & Access Reviews', icon: 'UserCheck', tier: 'ADDITIONAL' },
 ];
+
+export const RAW_WORKFLOWS = [
+  ...CONDITIONAL_ACCESS_WORKFLOWS,
+  ...APPS_DEEP_WORKFLOWS,
+  ...EXTERNAL_DEEP_WORKFLOWS,
+  ...GROUPS_AND_DEVICES_DEEP_WORKFLOWS,
+  ...RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
+  ...ORIGINAL_SUGGESTED_WORKFLOWS,
+  ...EXTRA_DEEP_WORKFLOWS,
+];
+
+function deduplicateAndOrderWorkflows(items, domains) {
+  const seen = new Set();
+  const unique = [];
+  for (const item of items) {
+    if (!item || !item.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    unique.push(item);
+  }
+
+  const domainOrder = new Map(domains.map((d, idx) => [d.id, idx]));
+  return unique.sort((a, b) => {
+    const rankA = domainOrder.get(a.domainId) ?? 999;
+    const rankB = domainOrder.get(b.domainId) ?? 999;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.id.localeCompare(b.id, undefined, { numeric: true });
+  });
+}
+
+export const ALL_WORKFLOWS = deduplicateAndOrderWorkflows(RAW_WORKFLOWS, DOMAIN_DEFINITIONS);
 
 export const SAMPLE_SIGNIN_LOGS = [
   {
