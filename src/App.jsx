@@ -37,6 +37,25 @@ import SignInLogAnalyzerTab from './components/SignInLogAnalyzerTab.jsx';
 import PolicyAsCodeTab from './components/PolicyAsCodeTab.jsx';
 import TheoryTab from './components/TheoryTab.jsx';
 import EnterpriseScenariosTab from './components/EnterpriseScenariosTab.jsx';
+import AppToolbar, { TEXT_SIZES } from './components/AppToolbar.jsx';
+import SignInExplorer from './components/SignInExplorer.jsx';
+import PolicySimulator from './components/PolicySimulator.jsx';
+
+const readPref = (key, fallback, allowed) => {
+  try {
+    const v = window.localStorage.getItem(key);
+    return allowed.includes(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const savePref = (key, value) => {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* storage can be blocked; the setting still works for this visit */
+  }
+};
 
 const DOMAIN_ICONS = {
   ShieldAlert,
@@ -161,6 +180,34 @@ export default function App() {
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
+  const [view, setView] = useState(() => {
+    const h = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+    return ['explorer', 'simulator'].includes(h) ? h : 'runbooks';
+  });
+  useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.replace('#', '');
+      setView(['explorer', 'simulator'].includes(h) ? h : 'runbooks');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const [theme, setTheme] = useState(() => readPref('hub-theme', 'dark', ['dark', 'light']));
+  const [textSize, setTextSize] = useState(() => readPref('hub-text-size', 'large', TEXT_SIZES));
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('light', theme === 'light');
+    root.dataset.textSize = textSize;
+    savePref('hub-theme', theme);
+    savePref('hub-text-size', textSize);
+  }, [theme, textSize]);
+
+  useEffect(() => {
+    const next = view === 'runbooks' ? '' : `#${view}`;
+    if (window.location.hash !== next) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next}`);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [view]);
 
   const searchInputRef = useRef(null);
   const mainWorkspaceRef = useRef(null);
@@ -254,6 +301,7 @@ export default function App() {
   // "Escape" -> Close zoom lightbox (or blur search input)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (view !== 'runbooks') return;
       if (e.key === 'Escape') {
         if (lightboxImg) {
           e.preventDefault();
@@ -302,7 +350,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxImg, activeTab, stepCount, sidebarOpen]);
+  }, [lightboxImg, activeTab, stepCount, sidebarOpen, view]);
 
   const resolveAsset = (relPath) => {
     if (!relPath) return '';
@@ -312,6 +360,35 @@ export default function App() {
 
   const DomainHeaderIcon = (currentDomain && DOMAIN_ICONS[currentDomain.icon]) || Layers;
   const metaBadges = [wf?.license, wf?.minRole].filter(Boolean).map((v) => stripMarkdownMarkers(v));
+
+  const toolbarProps = { view, setView, theme, setTheme, textSize, setTextSize };
+  const openGuide = (id) => {
+    if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
+    selectWorkflow(id);
+    setActiveTab('theory');
+    setView('runbooks');
+  };
+
+  if (view !== 'runbooks') {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100">
+        <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold text-slate-100">
+              {view === 'explorer' ? 'Sign-in Explorer' : 'Policy Simulator'}
+            </h1>
+            <p className="text-sm text-slate-400">
+              {view === 'explorer'
+                ? 'Watch a Microsoft Entra sign-in happen step by step, and see what each service does.'
+                : 'Pick who, where and what device, and see which Conditional Access policies apply.'}
+            </p>
+          </div>
+          <AppToolbar {...toolbarProps} />
+        </header>
+        {view === 'explorer' ? <SignInExplorer onOpenGuide={openGuide} /> : <PolicySimulator onOpenGuide={openGuide} />}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-950 text-slate-100">
@@ -330,7 +407,7 @@ export default function App() {
               </div>
               <div className="min-w-0">
                 <div className="font-semibold text-xs text-slate-100 truncate">EntraOps Runbooks</div>
-                <div className="text-[11px] text-slate-400 tabular-nums truncate">
+                <div className="text-xs text-slate-400 tabular-nums truncate">
                   {ALL_WORKFLOWS.length} scenarios across {DOMAIN_DEFINITIONS.length} domains
                 </div>
               </div>
@@ -341,7 +418,7 @@ export default function App() {
               onClick={toggleCollapseAllDomains}
               title={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
               aria-label={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
-              className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer shrink-0"
+              className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white cursor-pointer shrink-0"
             >
               {allCollapsed ? 'Expand' : 'Collapse'}
             </button>
@@ -371,7 +448,7 @@ export default function App() {
             ) : (
               <kbd
                 title='Press "/" to focus search'
-                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-slate-400"
+                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[0.7rem] font-mono text-slate-400"
               >
                 /
               </kbd>
@@ -401,7 +478,7 @@ export default function App() {
 
               return (
                 <div key={tierKey} className="space-y-1">
-                  <div className="px-2 pt-1.5 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-500">
+                  <div className="px-2 pt-1.5 pb-1 text-[0.7rem] font-semibold tracking-wider uppercase text-slate-500">
                     {tierKey === 'PRIMARY' ? 'Core Domains' : 'Supporting Domains'}
                   </div>
 
@@ -442,7 +519,7 @@ export default function App() {
                             <span className="truncate">{domain.name}</span>
                           </span>
                           <span
-                            className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
+                            className={`shrink-0 px-1.5 py-0.5 rounded text-[0.7rem] font-mono tabular-nums border ${
                               isActiveDomain
                                 ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
                                 : 'bg-slate-900 text-slate-400 border-slate-800'
@@ -478,11 +555,11 @@ export default function App() {
                                   <div className="min-w-0">
                                     <div className="text-xs font-medium truncate">{primaryLabel}</div>
                                     {secondaryLabel && (
-                                      <div className="text-[11px] text-slate-400 truncate">{secondaryLabel}</div>
+                                      <div className="text-xs text-slate-400 truncate">{secondaryLabel}</div>
                                     )}
                                   </div>
                                   <span
-                                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
+                                    className={`shrink-0 px-1.5 py-0.5 rounded text-[0.7rem] font-mono tabular-nums border ${
                                       selected
                                         ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
                                         : 'bg-slate-950 text-slate-400 border-slate-800'
@@ -508,7 +585,7 @@ export default function App() {
       {/* Main Workspace */}
       <main ref={mainWorkspaceRef} className="flex-1 min-w-0 flex flex-col">
         {/* Top Header */}
-        <header className="border-b border-slate-800 bg-slate-900/60 px-5 py-3.5 flex flex-wrap items-start justify-between gap-3">
+        <header className="border-b border-slate-800 bg-slate-900/60 px-6 py-4 flex flex-col-reverse gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <button
               type="button"
@@ -523,35 +600,38 @@ export default function App() {
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
+                <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
                   {wf.id}
                 </span>
-                <h1 className="text-base font-semibold text-slate-100">{stripMarkdownMarkers(wf.title)}</h1>
+                <h1 className="text-xl font-semibold text-slate-100 leading-snug">{stripMarkdownMarkers(wf.title)}</h1>
                 {metaBadges.length > 0 && (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800">
+                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-900 text-slate-300 border border-slate-800">
                     {metaBadges.join(' · ')}
                   </span>
                 )}
               </div>
               {wf.oneLiner && (
-                <p className="text-xs text-slate-400 leading-relaxed max-w-4xl">
+                <p className="text-base text-slate-300 leading-relaxed max-w-4xl">
                   <FormattedText text={wf.oneLiner} />
                 </p>
               )}
             </div>
           </div>
 
-          {wf.portalUrl && (
-            <a
-              href={wf.portalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shrink-0 transition-colors"
-            >
-              <span>Open in Entra</span>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            </a>
-          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <AppToolbar {...toolbarProps} />
+            {wf.portalUrl && (
+              <a
+                href={wf.portalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shrink-0 transition-colors"
+              >
+                <span>Open in Entra</span>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+              </a>
+            )}
+          </div>
         </header>
 
         {/* Domain Scenario Switcher */}
@@ -562,7 +642,7 @@ export default function App() {
                 <DomainHeaderIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span className="font-medium text-slate-200">{currentDomain?.name || wf.domainId}</span>
                 <span className="text-slate-600">·</span>
-                <span className="text-[11px] text-slate-400 tabular-nums">
+                <span className="text-xs text-slate-400 tabular-nums">
                   Scenario {currentScenarioIdx + 1} of {domainScenarios.length}
                 </span>
               </div>
@@ -573,7 +653,7 @@ export default function App() {
                   disabled={currentScenarioIdx === 0}
                   aria-label="Previous scenario in domain"
                   onClick={() => selectWorkflow(domainScenarios[Math.max(0, currentScenarioIdx - 1)].id)}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                   title="Previous scenario in this domain"
                 >
                   <ChevronLeft className="w-3 h-3" />
@@ -588,7 +668,7 @@ export default function App() {
                       domainScenarios[Math.min(domainScenarios.length - 1, currentScenarioIdx + 1)].id
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                   title="Next scenario in this domain"
                 >
                   <span>Next</span>
@@ -597,6 +677,7 @@ export default function App() {
               </div>
             </div>
 
+            {!sidebarOpen && (
             <div className="flex flex-wrap items-center gap-1.5">
               {domainScenarios.map((sc) => {
                 const isCurrent = sc.id === wf.id;
@@ -623,7 +704,7 @@ export default function App() {
                     }`}
                   >
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
+                      className={`px-1.5 py-0.2 rounded text-[0.7rem] font-mono tabular-nums ${
                         isCurrent ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-900 text-slate-400'
                       }`}
                     >
@@ -634,6 +715,7 @@ export default function App() {
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -676,12 +758,12 @@ export default function App() {
             </div>
 
             {activeTab === 'steps' && stepCount > 1 && (
-              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-slate-400">
+              <span className="hidden xl:inline-flex items-center gap-1 text-xs text-slate-400">
                 <span>Step navigation:</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[0.7rem] text-slate-300">
                   ←
                 </kbd>
-                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[0.7rem] text-slate-300">
                   →
                 </kbd>
               </span>
@@ -728,7 +810,7 @@ export default function App() {
                       Step {activeStep.stepNumber}: <FormattedText text={activeStep.title} />
                     </h2>
                     {activeStep.where && (
-                      <div className="text-[11px] text-slate-300 font-mono bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800">
+                      <div className="text-xs text-slate-300 font-mono bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800">
                         {stripMarkdownMarkers(activeStep.where)}
                       </div>
                     )}
@@ -737,7 +819,7 @@ export default function App() {
                   <ol className="space-y-2.5">
                     {(activeStep.clicks || []).map((clk, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
-                        <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-[11px] mt-0.5 tabular-nums">
+                        <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-xs mt-0.5 tabular-nums">
                           {i + 1}
                         </span>
                         <span className="min-w-0">
@@ -755,7 +837,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(activeStep.copyValue, `step-copy-${activeStep.stepNumber}`)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white shrink-0 cursor-pointer text-[11px]"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white shrink-0 cursor-pointer text-xs"
                         title="Copy value"
                         aria-label={`Copy ${activeStep.copyValue}`}
                       >
@@ -784,7 +866,7 @@ export default function App() {
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Previous</span>
                     </button>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-xs text-slate-400 tabular-nums">
                       Step {currentStepIdx + 1} of {stepCount}
                     </span>
                     <button
@@ -813,7 +895,7 @@ export default function App() {
                                 key={sIdx}
                                 type="button"
                                 onClick={() => setActiveShotIdx(sIdx)}
-                                className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border ${
+                                className={`px-2 py-0.5 rounded text-xs font-medium cursor-pointer border ${
                                   activeShotIdx === sIdx
                                     ? 'bg-slate-800 text-white border-slate-700'
                                     : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
@@ -826,7 +908,7 @@ export default function App() {
                             type="button"
                             onClick={() => setLightboxImg(activeScreenshot)}
                             aria-label="Open screenshot in zoom dialog"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 hover:text-white font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 hover:text-white font-medium cursor-pointer"
                           >
                             <ZoomIn className="w-3.5 h-3.5" />
                             <span>Zoom</span>
@@ -865,7 +947,7 @@ export default function App() {
                       <span>
                         <FormattedText text={activeStep.fieldTable.title || 'Configuration Reference'} />
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-mono tabular-nums bg-slate-950 text-slate-400 border border-slate-800">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono tabular-nums bg-slate-950 text-slate-400 border border-slate-800">
                         {(activeStep.fieldTable.rows || []).length} rows
                       </span>
                     </div>
@@ -878,7 +960,7 @@ export default function App() {
                           `table-md-${wf.id}-${activeStep.stepNumber}`
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-200 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 cursor-pointer"
                       title="Copy reference table as Markdown"
                     >
                       {copiedKey === `table-md-${wf.id}-${activeStep.stepNumber}` ? (
@@ -902,7 +984,7 @@ export default function App() {
                           {(activeStep.fieldTable.headers || []).map((hdr, hIdx) => (
                             <th
                               key={hIdx}
-                              className="py-2.5 px-3.5 text-[11px] font-semibold tracking-wide whitespace-nowrap"
+                              className="py-2.5 px-3.5 text-xs font-semibold tracking-wide whitespace-nowrap"
                             >
                               <FormattedText text={hdr} />
                             </th>
@@ -932,7 +1014,7 @@ export default function App() {
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       {isPureCode ? (
-                                        <code className="inline-block px-1.5 py-0.5 rounded bg-slate-950 text-slate-100 border border-slate-800 font-mono text-[11px] break-all">
+                                        <code className="inline-block px-1.5 py-0.5 rounded bg-slate-950 text-slate-100 border border-slate-800 font-mono text-xs break-all">
                                           {stripMarkdownMarkers(cell)}
                                         </code>
                                       ) : (
@@ -1001,7 +1083,7 @@ export default function App() {
                     return (
                       <div key={i} className="rounded-md bg-slate-950/70 border border-slate-800 p-3 space-y-1.5 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${cls}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-[0.7rem] font-semibold border ${cls}`}>
                             {cleanTag}
                           </span>
                           <button
@@ -1014,7 +1096,7 @@ export default function App() {
                             }
                             title="Copy guardrail note"
                             aria-label={`Copy guardrail note: ${stripMarkdownMarkers(ex.item)}`}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[0.7rem] text-slate-400 hover:text-white cursor-pointer"
                           >
                             {copiedKey === exKey ? (
                               <Check className="w-3 h-3 text-emerald-400" />
@@ -1040,7 +1122,7 @@ export default function App() {
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Operational Notes &amp; Implementation Nuances
                   </h3>
-                  <span className="text-[11px] text-slate-500">Copy note for change records</span>
+                  <span className="text-xs text-slate-500">Copy note for change records</span>
                 </div>
                 {(wf.rulesAndNuances?.nuances || []).map((n, i) => {
                   const nKey = `nuance-${wf.id}-${i}`;
@@ -1063,7 +1145,7 @@ export default function App() {
                           }
                           title="Copy operational note"
                           aria-label={`Copy note: ${stripMarkdownMarkers(n.title)}`}
-                          className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
                         >
                           {copiedKey === nKey ? (
                             <>

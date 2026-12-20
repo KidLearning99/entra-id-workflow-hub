@@ -1,7 +1,7 @@
 import React from 'react';
 
 const CODE_CLASS =
-  'px-1.5 py-0.5 rounded bg-slate-900 text-slate-100 border border-slate-700/80 font-mono text-[11px]';
+  'px-1.5 py-0.5 rounded bg-slate-900 text-slate-100 border border-slate-700/80 font-mono text-xs';
 
 /** Removes **bold** and `code` markers, returning plain text. */
 export function stripMarkdownMarkers(str) {

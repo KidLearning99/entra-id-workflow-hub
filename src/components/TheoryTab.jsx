@@ -67,7 +67,7 @@ export default function TheoryTab({ workflow }) {
               type="button"
               onClick={copyAll}
               title="Copy all theory notes as Markdown"
-              className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
             >
               {copied ? (
                 <>
@@ -82,7 +82,7 @@ export default function TheoryTab({ workflow }) {
               )}
             </button>
           </div>
-          <p className="text-[13px] text-slate-200 leading-relaxed">
+          <p className="text-sm text-slate-200 leading-relaxed">
             <FormattedText text={t.summary} />
           </p>
         </section>

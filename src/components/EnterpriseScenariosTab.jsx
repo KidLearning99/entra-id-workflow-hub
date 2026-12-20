@@ -133,7 +133,7 @@ export default function EnterpriseScenariosTab({ workflow }) {
                   : 'bg-slate-950/70 hover:bg-slate-900 text-slate-300 border-slate-800'
               }`}
             >
-              <span className={`px-1.5 rounded text-[10px] font-mono ${i === idx ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-900 text-slate-400'}`}>
+              <span className={`px-1.5 rounded text-[0.7rem] font-mono ${i === idx ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-900 text-slate-400'}`}>
                 ES-{i + 1}
               </span>
               <span className="truncate max-w-[260px]">{s(x.title)}</span>
@@ -152,7 +152,7 @@ export default function EnterpriseScenariosTab({ workflow }) {
             type="button"
             onClick={copy}
             title="Copy this scenario as Markdown for a change record or design doc"
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
           >
             {copied ? (
               <>
@@ -194,7 +194,7 @@ export default function EnterpriseScenariosTab({ workflow }) {
             {sc.investigation.map((q, i) => (
               <li key={i} className="rounded-md bg-slate-950/70 border border-slate-800 p-3 text-xs space-y-1.5">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-[11px] tabular-nums">
+                  <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-xs tabular-nums">
                     {i + 1}
                   </span>
                   <span className="font-semibold text-slate-100 leading-snug pt-0.5">
