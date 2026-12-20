@@ -1,7 +1,7 @@
 import React from 'react';
 
 const CODE_CLASS =
-  'px-1.5 py-0.5 rounded bg-slate-900 text-slate-100 border border-slate-700/80 font-mono text-[11px]';
+  'px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700/80 font-mono text-[0.85em]';
 
 /** Removes **bold** and `code` markers, returning plain text. */
 export function stripMarkdownMarkers(str) {
@@ -43,7 +43,7 @@ export function FormattedText({ text }) {
         if (tok.length >= 4 && tok.startsWith('**') && tok.endsWith('**')) {
           const inner = tok.slice(2, -2);
           return (
-            <strong key={i} className="text-slate-100 font-semibold">
+            <strong key={i} className="text-slate-900 dark:text-slate-100 font-semibold">
               {inner.includes('`') ? renderInlineCodeSegments(inner, `b-${i}`) : inner.replace(/\*\*/g, '')}
             </strong>
           );

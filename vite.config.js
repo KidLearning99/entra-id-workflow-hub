@@ -24,12 +24,9 @@ export default defineConfig({
             }
           }
           if (normalized.includes('/src/data/')) {
-            if (
-              normalized.includes('workflowsConditionalAccess') ||
-              normalized.includes('workflowsAppsDeep') ||
-              normalized.includes('workflowsExternalDeep')
-            ) {
-              return 'workflow-data-access';
+            const match = normalized.match(/\/src\/data\/(workflows[^/.]+)\.js$/);
+            if (match) {
+              return match[1];
             }
             return 'workflow-data-core';
           }

@@ -23,14 +23,18 @@ import {
   Search,
   ListOrdered,
   BookOpen,
+  BookOpenText,
   Wrench,
   Code2,
   Menu,
   Table2,
   Layers,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { ALL_WORKFLOWS, DOMAIN_DEFINITIONS } from './data/allWorkflows.js';
 import { FormattedText, stripMarkdownMarkers } from './components/FormattedText.jsx';
+import OverviewTab from './components/OverviewTab.jsx';
 import SignInLogAnalyzerTab from './components/SignInLogAnalyzerTab.jsx';
 import PolicyAsCodeTab from './components/PolicyAsCodeTab.jsx';
 
@@ -138,18 +142,28 @@ function formatTableAsMarkdown(fieldTable) {
 function workflowMatchesQuery(w, queryLower) {
   if (!queryLower) return true;
   const blob = `${w.id} ${w.scenarioTag || ''} ${w.title || ''} ${w.subtitle || ''} ${w.oneLiner || ''} ${JSON.stringify(
-    w.steps || []
-  )} ${JSON.stringify(w.rulesAndNuances || {})} ${JSON.stringify(w.troubleshootingFixes || [])}`.toLowerCase();
+    w.theory || []
+  )} ${JSON.stringify(w.examples || [])} ${JSON.stringify(w.steps || [])} ${JSON.stringify(
+    w.rulesAndNuances || {}
+  )} ${JSON.stringify(w.troubleshootingFixes || [])}`.toLowerCase();
   return blob.includes(queryLower);
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('entraops-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
   const [selectedWorkflowId, setSelectedWorkflowId] = useState('CA-01');
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedDomains, setCollapsedDomains] = useState({});
 
-  const [activeTab, setActiveTab] = useState('steps');
+  const [activeTab, setActiveTab] = useState('overview');
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
@@ -158,6 +172,24 @@ export default function App() {
   const searchInputRef = useRef(null);
   const mainWorkspaceRef = useRef(null);
   const isInitialMount = useRef(true);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('entraops-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const wf = useMemo(
     () => ALL_WORKFLOWS.find((w) => w.id === selectedWorkflowId) || ALL_WORKFLOWS[0],
@@ -197,6 +229,7 @@ export default function App() {
 
   const selectWorkflow = (id) => {
     setSelectedWorkflowId(id);
+    setActiveTab('overview');
     setCurrentStepIdx(0);
     setActiveShotIdx(0);
   };
@@ -307,23 +340,25 @@ export default function App() {
   const metaBadges = [wf?.license, wf?.minRole].filter(Boolean).map((v) => stripMarkdownMarkers(v));
 
   return (
-    <div className="min-h-screen flex bg-slate-950 text-slate-100">
+    <div className="min-h-screen flex bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       {/* Left Sidebar: Domain Catalog */}
       <aside
         aria-label="Runbook catalog"
         className={`${
-          sidebarOpen ? 'w-72 sm:w-80 border-r border-slate-800' : 'w-0 overflow-hidden border-r-0'
-        } shrink-0 sticky top-0 h-screen bg-slate-900/75 flex flex-col transition-all duration-150`}
+          sidebarOpen ? 'w-72 sm:w-80 border-r border-slate-200 dark:border-slate-800' : 'w-0 overflow-hidden border-r-0'
+        } shrink-0 sticky top-0 h-screen bg-white dark:bg-slate-900/75 flex flex-col transition-all duration-150`}
       >
-        <div className="p-3.5 border-b border-slate-800">
+        <div className="p-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-semibold text-sky-400 text-xs shrink-0">
+              <div className="w-7 h-7 rounded-md bg-blue-50 border border-blue-200 text-blue-700 dark:bg-slate-800 dark:border-slate-700 dark:text-sky-400 flex items-center justify-center font-mono font-semibold text-xs shrink-0">
                 EO
               </div>
               <div className="min-w-0">
-                <div className="font-semibold text-xs text-slate-100 truncate">EntraOps Runbooks</div>
-                <div className="text-[11px] text-slate-400 tabular-nums truncate">
+                <div className="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">
+                  EntraOps Runbooks
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums truncate">
                   {ALL_WORKFLOWS.length} scenarios across {DOMAIN_DEFINITIONS.length} domains
                 </div>
               </div>
@@ -334,7 +369,7 @@ export default function App() {
               onClick={toggleCollapseAllDomains}
               title={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
               aria-label={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
-              className="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer shrink-0"
+              className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer shrink-0"
             >
               {allCollapsed ? 'Expand' : 'Collapse'}
             </button>
@@ -349,7 +384,7 @@ export default function App() {
               placeholder="Filter scenarios, AADSTS, KQL..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-md bg-slate-950 border border-slate-800 pl-8 pr-9 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-sky-500"
+              className="w-full rounded-md bg-slate-50 border border-slate-300 pl-8 pr-9 py-1.5 text-xs text-slate-900 placeholder-slate-500 focus:border-blue-700 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-200 dark:focus:border-sky-500"
             />
             {searchTerm ? (
               <button
@@ -357,14 +392,14 @@ export default function App() {
                 onClick={() => setSearchTerm('')}
                 title="Clear search"
                 aria-label="Clear search filter"
-                className="absolute right-1.5 top-1.5 p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="absolute right-1.5 top-1.5 p-0.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : (
               <kbd
                 title='Press "/" to focus search'
-                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-slate-400"
+                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400"
               >
                 /
               </kbd>
@@ -375,11 +410,13 @@ export default function App() {
         <nav className="flex-1 overflow-y-auto p-2.5 space-y-3" aria-label="Entra ID domains">
           {totalSearchMatches === 0 ? (
             <div className="px-3 py-6 text-center space-y-2">
-              <p className="text-xs text-slate-400">No scenarios match &ldquo;{searchTerm.trim()}&rdquo;.</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                No scenarios match &ldquo;{searchTerm.trim()}&rdquo;.
+              </p>
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 Clear filter
               </button>
@@ -394,7 +431,7 @@ export default function App() {
 
               return (
                 <div key={tierKey} className="space-y-1">
-                  <div className="px-2 pt-1.5 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-500">
+                  <div className="px-2 pt-1.5 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-500">
                     {tierKey === 'PRIMARY' ? 'Core Domains' : 'Supporting Domains'}
                   </div>
 
@@ -412,24 +449,28 @@ export default function App() {
                       <div
                         key={domain.id}
                         className={`rounded-md border transition-colors ${
-                          isActiveDomain ? 'border-slate-800 bg-slate-950/40' : 'border-transparent'
+                          isActiveDomain
+                            ? 'border-blue-200 bg-blue-50/30 dark:border-slate-800 dark:bg-slate-950/40'
+                            : 'border-transparent'
                         }`}
                       >
                         <button
                           type="button"
                           aria-expanded={!isCollapsed}
                           onClick={() => toggleDomainCollapse(domain.id)}
-                          className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-300 hover:text-white cursor-pointer"
+                          className="w-full flex items-center justify-between gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white cursor-pointer"
                         >
                           <span className="flex items-center gap-1.5 min-w-0">
                             {isCollapsed ? (
                               <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                             ) : (
-                              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                             )}
                             <IconComp
                               className={`w-3.5 h-3.5 shrink-0 ${
-                                isActiveDomain ? 'text-sky-400' : 'text-slate-400'
+                                isActiveDomain
+                                  ? 'text-blue-700 dark:text-sky-400'
+                                  : 'text-slate-600 dark:text-slate-400'
                               }`}
                             />
                             <span className="truncate">{domain.name}</span>
@@ -437,8 +478,8 @@ export default function App() {
                           <span
                             className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
                               isActiveDomain
-                                ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
-                                : 'bg-slate-900 text-slate-400 border-slate-800'
+                                ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800'
                             }`}
                             title={`${matching.length} scenarios in ${domain.name}`}
                           >
@@ -464,21 +505,29 @@ export default function App() {
                                   aria-current={selected ? 'page' : undefined}
                                   className={`w-full text-left px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-start justify-between gap-2 border ${
                                     selected
-                                      ? 'bg-slate-800/90 border-slate-700 text-white'
-                                      : 'border-transparent hover:bg-slate-800/45 text-slate-300'
+                                      ? 'bg-blue-50 border-blue-200 text-blue-700 dark:bg-slate-800/90 dark:border-slate-700 dark:text-white'
+                                      : 'border-transparent hover:bg-slate-100 text-slate-800 dark:hover:bg-slate-800/45 dark:text-slate-300'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs font-medium truncate">{primaryLabel}</div>
                                     {secondaryLabel && (
-                                      <div className="text-[11px] text-slate-400 truncate">{secondaryLabel}</div>
+                                      <div
+                                        className={`text-[11px] truncate ${
+                                          selected
+                                            ? 'text-blue-700/80 dark:text-slate-400'
+                                            : 'text-slate-600 dark:text-slate-400'
+                                        }`}
+                                      >
+                                        {secondaryLabel}
+                                      </div>
                                     )}
                                   </div>
                                   <span
                                     className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
                                       selected
-                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                                        : 'bg-slate-950 text-slate-400 border-slate-800'
+                                        ? 'bg-white text-blue-700 border-blue-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
+                                        : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800'
                                     }`}
                                   >
                                     {item.id}
@@ -501,7 +550,7 @@ export default function App() {
       {/* Main Workspace */}
       <main ref={mainWorkspaceRef} className="flex-1 min-w-0 flex flex-col">
         {/* Top Header */}
-        <header className="border-b border-slate-800 bg-slate-900/60 px-5 py-3.5 flex flex-wrap items-start justify-between gap-3">
+        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 px-5 py-3.5 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <button
               type="button"
@@ -509,53 +558,79 @@ export default function App() {
               aria-label={sidebarOpen ? 'Hide scenario catalog sidebar' : 'Show scenario catalog sidebar'}
               aria-expanded={sidebarOpen}
               title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-              className="p-1.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white cursor-pointer shrink-0 mt-0.5"
+              className="p-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer shrink-0 mt-0.5"
             >
               <Menu className="w-4 h-4" />
             </button>
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30">
                   {wf.id}
                 </span>
-                <h1 className="text-base font-semibold text-slate-100">{stripMarkdownMarkers(wf.title)}</h1>
+                <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                  {stripMarkdownMarkers(wf.title)}
+                </h1>
                 {metaBadges.length > 0 && (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-800">
+                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800">
                     {metaBadges.join(' · ')}
                   </span>
                 )}
               </div>
               {wf.oneLiner && (
-                <p className="text-xs text-slate-400 leading-relaxed max-w-4xl">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-4xl">
                   <FormattedText text={wf.oneLiner} />
                 </p>
               )}
             </div>
           </div>
 
-          {wf.portalUrl && (
-            <a
-              href={wf.portalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 shrink-0 transition-colors"
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-100 dark:border-slate-700 cursor-pointer transition-colors"
             >
-              <span>Open in Entra</span>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            </a>
-          )}
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-blue-700" />
+                  <span>Dark</span>
+                </>
+              )}
+            </button>
+
+            {wf.portalUrl && (
+              <a
+                href={wf.portalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 dark:text-slate-100 dark:border-slate-700 transition-colors"
+              >
+                <span>Open in Entra</span>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+              </a>
+            )}
+          </div>
         </header>
 
         {/* Domain Scenario Switcher */}
         {domainScenarios.length > 1 && (
-          <div className="border-b border-slate-800 bg-slate-900/30 px-5 py-2.5 space-y-2">
+          <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 px-5 py-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-slate-300">
-                <DomainHeaderIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="font-medium text-slate-200">{currentDomain?.name || wf.domainId}</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-[11px] text-slate-400 tabular-nums">
+              <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                <DomainHeaderIcon className="w-3.5 h-3.5 text-blue-700 dark:text-slate-400 shrink-0" />
+                <span className="font-medium text-slate-900 dark:text-slate-200">
+                  {currentDomain?.name || wf.domainId}
+                </span>
+                <span className="text-slate-400 dark:text-slate-600">·</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                   Scenario {currentScenarioIdx + 1} of {domainScenarios.length}
                 </span>
               </div>
@@ -566,7 +641,7 @@ export default function App() {
                   disabled={currentScenarioIdx === 0}
                   aria-label="Previous scenario in domain"
                   onClick={() => selectWorkflow(domainScenarios[Math.max(0, currentScenarioIdx - 1)].id)}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                   title="Previous scenario in this domain"
                 >
                   <ChevronLeft className="w-3 h-3" />
@@ -581,7 +656,7 @@ export default function App() {
                       domainScenarios[Math.min(domainScenarios.length - 1, currentScenarioIdx + 1)].id
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
                   title="Next scenario in this domain"
                 >
                   <span>Next</span>
@@ -611,13 +686,15 @@ export default function App() {
                     aria-pressed={isCurrent}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer border ${
                       isCurrent
-                        ? 'bg-slate-800 text-white border-sky-500/40 font-medium'
-                        : 'bg-slate-950/70 hover:bg-slate-900 text-slate-300 hover:text-white border-slate-800'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-medium dark:bg-slate-800 dark:text-white dark:border-sky-500/40'
+                        : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200 dark:bg-slate-950/70 dark:hover:bg-slate-900 dark:text-slate-300 dark:hover:text-white dark:border-slate-800'
                     }`}
                   >
                     <span
                       className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
-                        isCurrent ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-900 text-slate-400'
+                        isCurrent
+                          ? 'bg-white text-blue-700 dark:bg-sky-500/15 dark:text-sky-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
                       }`}
                     >
                       {sc.id}
@@ -632,13 +709,14 @@ export default function App() {
 
         {/* Runbook Content Tabs */}
         <div className="p-5 space-y-4 max-w-6xl w-full mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div role="tablist" aria-label="Runbook sections" className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'steps', label: `1. Portal Walkthrough (${stepCount})`, icon: ListOrdered },
-                { id: 'rules', label: '2. Scope & Guardrails', icon: BookOpen },
-                { id: 'logs', label: '3. Troubleshooting & KQL', icon: Wrench },
-                { id: 'deploy', label: '4. Automation & Code', icon: Code2 },
+                { id: 'overview', label: '1. Overview', icon: BookOpenText },
+                { id: 'steps', label: `2. Portal Walkthrough (${stepCount})`, icon: ListOrdered },
+                { id: 'rules', label: '3. Scope & Guardrails', icon: BookOpen },
+                { id: 'logs', label: '4. Troubleshooting & KQL', icon: Wrench },
+                { id: 'deploy', label: '5. Automation & Code', icon: Code2 },
               ].map((tab) => {
                 const TabIcon = tab.icon;
                 const active = activeTab === tab.id;
@@ -651,11 +729,15 @@ export default function App() {
                     onClick={() => setActiveTab(tab.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                       active
-                        ? 'bg-slate-800 text-white border-slate-700'
-                        : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-slate-800 dark:text-white dark:border-slate-700'
+                        : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900 hover:border-slate-300 dark:bg-slate-950/60 dark:text-slate-400 dark:border-slate-800 dark:hover:text-slate-200 dark:hover:border-slate-700'
                     }`}
                   >
-                    <TabIcon className={`w-3.5 h-3.5 ${active ? 'text-sky-400' : 'text-slate-500'}`} />
+                    <TabIcon
+                      className={`w-3.5 h-3.5 ${
+                        active ? 'text-blue-700 dark:text-sky-400' : 'text-slate-500'
+                      }`}
+                    />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -663,19 +745,22 @@ export default function App() {
             </div>
 
             {activeTab === 'steps' && stepCount > 1 && (
-              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-slate-400">
+              <span className="hidden xl:inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
                 <span>Step navigation:</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
                   ←
                 </kbd>
-                <kbd className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
                   →
                 </kbd>
               </span>
             )}
           </div>
 
-          {/* TAB 1: PORTAL WALKTHROUGH & CONFIGURATION REFERENCE */}
+          {/* TAB 1: OVERVIEW (THEORY & WORKED EXAMPLES) */}
+          {activeTab === 'overview' && <OverviewTab key={wf.id} workflow={wf} />}
+
+          {/* TAB 2: PORTAL WALKTHROUGH & CONFIGURATION REFERENCE */}
           {activeTab === 'steps' && activeStep && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -691,11 +776,13 @@ export default function App() {
                       aria-current={isCurrentStep ? 'step' : undefined}
                       className={`text-left px-3 py-2 rounded-md border text-xs transition-colors cursor-pointer ${
                         isCurrentStep
-                          ? 'bg-slate-800/90 border-sky-500/40 text-white font-medium'
-                          : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                          ? 'bg-blue-50 border-blue-200 text-blue-700 font-medium dark:bg-slate-800/90 dark:border-sky-500/40 dark:text-white'
+                          : 'bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300 dark:bg-slate-900/50 dark:border-slate-800 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:border-slate-700'
                       }`}
                     >
-                      <span className="text-sky-400 font-mono tabular-nums mr-1">{st.stepNumber}.</span>
+                      <span className="text-blue-700 dark:text-sky-400 font-mono tabular-nums mr-1">
+                        {st.stepNumber}.
+                      </span>
                       <span>{cleanTitle}</span>
                     </button>
                   );
@@ -703,13 +790,13 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <div className="lg:col-span-5 rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3.5">
+                <div className="lg:col-span-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 space-y-3.5 shadow-xs dark:shadow-none">
                   <div className="space-y-1.5">
-                    <h2 className="text-sm font-semibold text-slate-100 leading-snug">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                       Step {activeStep.stepNumber}: <FormattedText text={activeStep.title} />
                     </h2>
                     {activeStep.where && (
-                      <div className="text-[11px] text-slate-300 font-mono bg-slate-950 px-2.5 py-1.5 rounded border border-slate-800">
+                      <div className="text-xs text-slate-700 dark:text-slate-300 font-mono bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-800">
                         {stripMarkdownMarkers(activeStep.where)}
                       </div>
                     )}
@@ -717,8 +804,8 @@ export default function App() {
 
                   <ol className="space-y-2.5">
                     {(activeStep.clicks || []).map((clk, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
-                        <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-[11px] mt-0.5 tabular-nums">
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                        <span className="w-5 h-5 rounded bg-blue-50 border border-blue-200 text-blue-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 font-mono font-medium flex items-center justify-center shrink-0 text-xs mt-0.5 tabular-nums">
                           {i + 1}
                         </span>
                         <span className="min-w-0">
@@ -729,21 +816,21 @@ export default function App() {
                   </ol>
 
                   {activeStep.copyValue && (
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-800 text-xs">
-                      <code className="text-slate-200 font-mono truncate" title={activeStep.copyValue}>
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                      <code className="text-slate-800 dark:text-slate-200 font-mono truncate" title={activeStep.copyValue}>
                         {activeStep.copyValue}
                       </code>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(activeStep.copyValue, `step-copy-${activeStep.stepNumber}`)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white shrink-0 cursor-pointer text-[11px]"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer text-[11px]"
                         title="Copy value"
                         aria-label={`Copy ${activeStep.copyValue}`}
                       >
                         {copiedKey === `step-copy-${activeStep.stepNumber}` ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span className="text-emerald-400">Copied</span>
+                            <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                            <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
                           </>
                         ) : (
                           <>
@@ -755,24 +842,24 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-800">
+                  <div className="flex items-center justify-between pt-2.5 border-t border-slate-200 dark:border-slate-800">
                     <button
                       type="button"
                       disabled={currentStepIdx === 0}
                       onClick={() => selectStep(Math.max(0, currentStepIdx - 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-950 hover:bg-slate-800 border border-slate-800 disabled:opacity-35 disabled:pointer-events-none text-slate-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-100 border border-slate-200 disabled:opacity-35 disabled:pointer-events-none text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Previous</span>
                     </button>
-                    <span className="text-[11px] text-slate-400 tabular-nums">
+                    <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                       Step {currentStepIdx + 1} of {stepCount}
                     </span>
                     <button
                       type="button"
                       disabled={currentStepIdx === stepCount - 1}
                       onClick={() => selectStep(Math.min(stepCount - 1, currentStepIdx + 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-35 disabled:pointer-events-none text-slate-100 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-blue-700 hover:bg-blue-800 border border-blue-700 text-white disabled:opacity-35 disabled:pointer-events-none dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-100 cursor-pointer"
                     >
                       <span>Next</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -780,11 +867,11 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-slate-900/60 overflow-hidden">
+                <div className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs dark:shadow-none">
                   {activeScreenshot ? (
                     <>
-                      <div className="border-b border-slate-800 px-3.5 py-2 bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-300">
+                      <div className="border-b border-slate-200 dark:border-slate-800 px-3.5 py-2 bg-slate-50/80 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-slate-700 dark:text-slate-300">
                           <FormattedText text={activeScreenshot.caption} />
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -796,8 +883,8 @@ export default function App() {
                                 onClick={() => setActiveShotIdx(sIdx)}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border ${
                                   activeShotIdx === sIdx
-                                    ? 'bg-slate-800 text-white border-slate-700'
-                                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                                    ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-slate-800 dark:text-white dark:border-slate-700'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800 dark:hover:text-slate-200'
                                 }`}
                               >
                                 View {sIdx + 1}
@@ -807,7 +894,7 @@ export default function App() {
                             type="button"
                             onClick={() => setLightboxImg(activeScreenshot)}
                             aria-label="Open screenshot in zoom dialog"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 hover:text-white font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 hover:text-slate-900 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white font-medium cursor-pointer"
                           >
                             <ZoomIn className="w-3.5 h-3.5" />
                             <span>Zoom</span>
@@ -820,17 +907,17 @@ export default function App() {
                         aria-label={`Zoom screenshot: ${stripMarkdownMarkers(
                           activeScreenshot.caption || activeStep.title
                         )}`}
-                        className="w-full p-3 bg-slate-950 flex items-center justify-center cursor-zoom-in min-h-[320px]"
+                        className="w-full p-3 bg-slate-100 dark:bg-slate-950 flex items-center justify-center cursor-zoom-in min-h-[320px]"
                       >
                         <img
                           src={resolveAsset(activeScreenshot.src)}
                           alt={stripMarkdownMarkers(activeScreenshot.caption || activeStep.title)}
-                          className="max-h-[480px] w-auto rounded border border-slate-800 object-contain"
+                          className="max-h-[480px] w-auto rounded border border-slate-200 dark:border-slate-800 object-contain"
                         />
                       </button>
                     </>
                   ) : (
-                    <div className="p-8 bg-slate-950 flex items-center justify-center min-h-[240px] text-xs text-slate-500">
+                    <div className="p-8 bg-slate-50 dark:bg-slate-950 flex items-center justify-center min-h-[240px] text-sm text-slate-600 dark:text-slate-500">
                       No screenshot attached for this step.
                     </div>
                   )}
@@ -839,14 +926,14 @@ export default function App() {
 
               {/* Configuration Reference Table (optional activeStep.fieldTable) */}
               {activeStep.fieldTable?.headers?.length > 0 && (
-                <section className="rounded-lg border border-slate-800 bg-slate-900/60 overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
-                      <Table2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs dark:shadow-none">
+                  <div className="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <Table2 className="w-4 h-4 text-blue-700 dark:text-slate-400 shrink-0" />
                       <span>
                         <FormattedText text={activeStep.fieldTable.title || 'Configuration Reference'} />
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-mono tabular-nums bg-slate-950 text-slate-400 border border-slate-800">
+                      <span className="px-2 py-0.5 rounded text-xs font-mono tabular-nums bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800">
                         {(activeStep.fieldTable.rows || []).length} rows
                       </span>
                     </div>
@@ -859,13 +946,13 @@ export default function App() {
                           `table-md-${wf.id}-${activeStep.stepNumber}`
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-200 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 cursor-pointer"
                       title="Copy reference table as Markdown"
                     >
                       {copiedKey === `table-md-${wf.id}-${activeStep.stepNumber}` ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-emerald-400">Copied Markdown</span>
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                          <span className="text-emerald-700 dark:text-emerald-400">Copied Markdown</span>
                         </>
                       ) : (
                         <>
@@ -878,26 +965,26 @@ export default function App() {
 
                   <div className="overflow-x-auto max-h-[440px] overflow-y-auto">
                     <table className="w-full text-left text-xs border-collapse">
-                      <thead className="bg-slate-950 text-slate-300 border-b border-slate-800 sticky top-0 z-10">
+                      <thead className="bg-slate-100 text-slate-700 border-b border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 sticky top-0 z-10">
                         <tr>
                           {(activeStep.fieldTable.headers || []).map((hdr, hIdx) => (
                             <th
                               key={hIdx}
-                              className="py-2.5 px-3.5 text-[11px] font-semibold tracking-wide whitespace-nowrap"
+                              className="py-2.5 px-3.5 text-xs font-semibold tracking-wide whitespace-nowrap"
                             >
                               <FormattedText text={hdr} />
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                         {(activeStep.fieldTable.rows || []).map((row, rIdx) => (
                           <tr
                             key={rIdx}
                             className={
                               rIdx % 2 === 0
-                                ? 'bg-slate-900/30 hover:bg-slate-800/35 transition-colors'
-                                : 'bg-slate-950/35 hover:bg-slate-800/35 transition-colors'
+                                ? 'bg-white hover:bg-blue-50/40 dark:bg-slate-900/30 dark:hover:bg-slate-800/35 transition-colors'
+                                : 'bg-slate-50/70 hover:bg-blue-50/40 dark:bg-slate-950/35 dark:hover:bg-slate-800/35 transition-colors'
                             }
                           >
                             {row.map((cell, cIdx) => {
@@ -906,14 +993,16 @@ export default function App() {
                               return (
                                 <td
                                   key={cIdx}
-                                  className={`py-2.5 px-3.5 align-top leading-relaxed ${
-                                    cIdx === 0 ? 'font-medium text-slate-100' : 'text-slate-300'
+                                  className={`py-2.5 px-3.5 align-top leading-relaxed text-[13px] ${
+                                    cIdx === 0
+                                      ? 'font-medium text-slate-900 dark:text-slate-100'
+                                      : 'text-slate-800 dark:text-slate-300'
                                   }`}
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       {isPureCode ? (
-                                        <code className="inline-block px-1.5 py-0.5 rounded bg-slate-950 text-slate-100 border border-slate-800 font-mono text-[11px] break-all">
+                                        <code className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-950 dark:text-slate-100 dark:border-slate-800 font-mono text-xs break-all">
                                           {stripMarkdownMarkers(cell)}
                                         </code>
                                       ) : (
@@ -927,10 +1016,10 @@ export default function App() {
                                         onClick={() => copyToClipboard(copyTarget, cellKey)}
                                         title={`Copy: ${copyTarget}`}
                                         aria-label={`Copy ${copyTarget}`}
-                                        className="shrink-0 p-1 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-100 cursor-pointer"
+                                        className="shrink-0 p-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer"
                                       >
                                         {copiedKey === cellKey ? (
-                                          <Check className="w-3 h-3 text-emerald-400" />
+                                          <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                                         ) : (
                                           <Copy className="w-3 h-3" />
                                         )}
@@ -950,15 +1039,17 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 2: SCOPE, EXCLUSIONS & OPERATIONAL NOTES */}
+          {/* TAB 3: SCOPE, EXCLUSIONS & OPERATIONAL NOTES */}
           {activeTab === 'rules' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               <div className="lg:col-span-5 space-y-4">
-                <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-2.5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">When to Apply</h3>
+                <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 space-y-2.5 shadow-xs dark:shadow-none">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    When to Apply
+                  </h3>
                   {(wf.rulesAndNuances?.whenToApply || []).map((w, i) => (
-                    <div key={i} className="text-xs text-slate-300 leading-relaxed">
-                      <strong className="text-slate-100 font-semibold">
+                    <div key={i} className="text-sm text-slate-800 dark:text-slate-300 leading-relaxed">
+                      <strong className="text-slate-900 dark:text-slate-100 font-semibold">
                         <FormattedText text={w.label} />:
                       </strong>{' '}
                       <FormattedText text={w.text} />
@@ -966,23 +1057,26 @@ export default function App() {
                   ))}
                 </section>
 
-                <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 space-y-3 shadow-xs dark:shadow-none">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Exclusions &amp; Scope Guardrails
                   </h3>
                   {(wf.rulesAndNuances?.exclusions || []).map((ex, i) => {
                     const cls =
                       ex.color === 'emerald'
-                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
+                        ? 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-500/10 dark:border-emerald-500/25'
                         : ex.color === 'rose'
-                        ? 'text-rose-300 bg-rose-500/10 border-rose-500/25'
-                        : 'text-sky-300 bg-sky-500/10 border-sky-500/25';
+                        ? 'text-rose-800 bg-rose-50 border-rose-200 dark:text-rose-300 dark:bg-rose-500/10 dark:border-rose-500/25'
+                        : 'text-blue-700 bg-blue-50 border-blue-200 dark:text-sky-300 dark:bg-sky-500/10 dark:border-sky-500/25';
                     const exKey = `ex-${wf.id}-${i}`;
                     const cleanTag = stripMarkdownMarkers(ex.tag);
                     return (
-                      <div key={i} className="rounded-md bg-slate-950/70 border border-slate-800 p-3 space-y-1.5 text-xs">
+                      <div
+                        key={i}
+                        className="rounded-md bg-slate-50/70 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 space-y-1.5"
+                      >
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${cls}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${cls}`}>
                             {cleanTag}
                           </span>
                           <button
@@ -995,19 +1089,19 @@ export default function App() {
                             }
                             title="Copy guardrail note"
                             aria-label={`Copy guardrail note: ${stripMarkdownMarkers(ex.item)}`}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs text-slate-600 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
                           >
                             {copiedKey === exKey ? (
-                              <Check className="w-3 h-3 text-emerald-400" />
+                              <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                             ) : (
                               <Copy className="w-3 h-3" />
                             )}
                           </button>
                         </div>
-                        <div className="font-semibold text-slate-100">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                           <FormattedText text={ex.item} />
                         </div>
-                        <div className="text-slate-300 leading-relaxed">
+                        <div className="text-sm text-slate-800 dark:text-slate-300 leading-relaxed">
                           <FormattedText text={ex.note} />
                         </div>
                       </div>
@@ -1016,22 +1110,22 @@ export default function App() {
                 </section>
               </div>
 
-              <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+              <section className="lg:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 space-y-3 shadow-xs dark:shadow-none">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Operational Notes &amp; Implementation Nuances
                   </h3>
-                  <span className="text-[11px] text-slate-500">Copy note for change records</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-500">Copy note for change records</span>
                 </div>
                 {(wf.rulesAndNuances?.nuances || []).map((n, i) => {
                   const nKey = `nuance-${wf.id}-${i}`;
                   return (
                     <div
                       key={i}
-                      className="rounded-md bg-slate-950/70 border border-slate-800 p-3.5 space-y-1.5 text-xs"
+                      className="rounded-md bg-slate-50/70 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="font-semibold text-slate-100 leading-snug">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                           <FormattedText text={n.title} />
                         </div>
                         <button
@@ -1044,12 +1138,12 @@ export default function App() {
                           }
                           title="Copy operational note"
                           aria-label={`Copy note: ${stripMarkdownMarkers(n.title)}`}
-                          className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer"
                         >
                           {copiedKey === nKey ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-400" />
-                              <span className="text-emerald-400">Copied</span>
+                              <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                              <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
                             </>
                           ) : (
                             <>
@@ -1059,7 +1153,7 @@ export default function App() {
                           )}
                         </button>
                       </div>
-                      <p className="text-slate-300 leading-relaxed">
+                      <p className="text-sm text-slate-800 dark:text-slate-300 leading-relaxed">
                         <FormattedText text={n.body} />
                       </p>
                     </div>
@@ -1069,10 +1163,10 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 3: TROUBLESHOOTING, KQL & LOG AUDIT */}
+          {/* TAB 4: TROUBLESHOOTING, KQL & LOG AUDIT */}
           {activeTab === 'logs' && <SignInLogAnalyzerTab key={wf.id} workflow={wf} />}
 
-          {/* TAB 4: AUTOMATION & DEPLOY SCRIPT */}
+          {/* TAB 5: AUTOMATION & DEPLOY SCRIPT */}
           {activeTab === 'deploy' && <PolicyAsCodeTab key={wf.id} workflow={wf} />}
         </div>
       </main>
@@ -1088,7 +1182,7 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-5xl w-full flex items-center justify-between gap-3 text-xs text-slate-200 mb-2.5"
+            className="max-w-5xl w-full flex items-center justify-between gap-3 text-xs text-slate-100 mb-2.5"
           >
             <span className="truncate">
               <FormattedText text={lightboxImg.caption} />
@@ -1107,7 +1201,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
             src={resolveAsset(lightboxImg.src)}
             alt={stripMarkdownMarkers(lightboxImg.caption)}
-            className="max-h-[85vh] max-w-[95vw] rounded-md border border-slate-800 object-contain"
+            className="max-h-[85vh] max-w-[95vw] rounded-md border border-slate-700 object-contain bg-white"
           />
         </div>
       )}

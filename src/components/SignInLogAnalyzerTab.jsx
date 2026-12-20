@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Terminal,
   Upload,
@@ -8,6 +8,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Wrench,
+  Search,
+  X,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 import { analyzeSignInLogsClient, SAMPLE_SIGNIN_LOGS } from '../data/allWorkflows.js';
 import { FormattedText, stripMarkdownMarkers } from './FormattedText.jsx';
@@ -84,6 +88,9 @@ export default function SignInLogAnalyzerTab({ workflow }) {
   const [copied, setCopied] = useState(false);
   const [copiedFixIdx, setCopiedFixIdx] = useState(null);
 
+  const [fixFilter, setFixFilter] = useState('');
+  const [expandedFixes, setExpandedFixes] = useState({});
+
   const [showAnalyzer, setShowAnalyzer] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [analysis, setAnalysis] = useState(() => analyzeSignInLogsClient(SAMPLE_SIGNIN_LOGS));
@@ -98,6 +105,35 @@ export default function SignInLogAnalyzerTab({ workflow }) {
     ? workflow.diagnosticPs || ''
     : workflow.diagnosticKql || '';
 
+  const fixes = workflow.troubleshootingFixes || [];
+  const filterLower = fixFilter.trim().toLowerCase();
+
+  const filteredFixes = useMemo(() => {
+    const indexed = fixes.map((item, idx) => ({ item, idx }));
+    if (!filterLower) return indexed;
+    return indexed.filter(({ item }) => {
+      const hay = `${item.issue || ''} ${item.cause || ''} ${item.fix || ''} ${item.verify || ''}`.toLowerCase();
+      return hay.includes(filterLower);
+    });
+  }, [fixes, filterLower]);
+
+  const allExpanded =
+    filteredFixes.length > 0 && filteredFixes.every(({ idx }) => Boolean(expandedFixes[idx]));
+
+  const toggleExpandAll = () => {
+    if (allExpanded) {
+      setExpandedFixes({});
+    } else {
+      const next = { ...expandedFixes };
+      for (const { idx } of filteredFixes) next[idx] = true;
+      setExpandedFixes(next);
+    }
+  };
+
+  const toggleFix = (idx) => {
+    setExpandedFixes((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
   const copyCode = () => {
     if (!currentCode) return;
     navigator.clipboard.writeText(currentCode);
@@ -106,12 +142,15 @@ export default function SignInLogAnalyzerTab({ workflow }) {
   };
 
   const copyTroubleshootingRow = (f, idx) => {
-    const clean = [
+    const parts = [
       `Issue: ${stripMarkdownMarkers(f.issue)}`,
       `Root Cause: ${stripMarkdownMarkers(f.cause)}`,
       `Remediation: ${stripMarkdownMarkers(f.fix)}`,
-    ].join('\n');
-    navigator.clipboard.writeText(clean);
+    ];
+    if (f.verify) {
+      parts.push(`How to verify: ${stripMarkdownMarkers(f.verify)}`);
+    }
+    navigator.clipboard.writeText(parts.join('\n'));
     setCopiedFixIdx(idx);
     setTimeout(() => setCopiedFixIdx(null), 2000);
   };
@@ -147,82 +186,159 @@ export default function SignInLogAnalyzerTab({ workflow }) {
     e.target.value = '';
   };
 
-  const fixes = workflow.troubleshootingFixes || [];
-
   return (
     <div className="space-y-4">
-      {/* 1. Symptom -> Root Cause -> Remediation Matrix */}
-      <section className="rounded-lg border border-slate-800 bg-slate-900/60 overflow-hidden">
-        <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
-            <Wrench className="w-3.5 h-3.5 text-slate-400" />
+      {/* 1. Expandable Troubleshooting Cards */}
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs dark:shadow-none">
+        <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <Wrench className="w-4 h-4 text-blue-700 dark:text-slate-400 shrink-0" />
             <span>Troubleshooting &amp; Remediation</span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono tabular-nums bg-slate-950 text-slate-400 border border-slate-800">
-              {fixes.length} {fixes.length === 1 ? 'item' : 'items'}
+            <span className="px-2 py-0.5 rounded text-xs font-mono tabular-nums bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800">
+              {filterLower
+                ? `${filteredFixes.length} / ${fixes.length}`
+                : `${fixes.length} ${fixes.length === 1 ? 'item' : 'items'}`}
             </span>
           </div>
-          <span className="text-[11px] text-slate-400">Copy any row for incident notes</span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {fixes.length > 0 && (
+              <>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={fixFilter}
+                    onChange={(e) => setFixFilter(e.target.value)}
+                    placeholder="Filter issues..."
+                    aria-label="Filter troubleshooting entries"
+                    className="w-44 sm:w-56 rounded-md bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 pl-8 pr-7 py-1 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-500 focus:border-blue-700 dark:focus:border-sky-500"
+                  />
+                  {fixFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setFixFilter('')}
+                      aria-label="Clear troubleshooting filter"
+                      className="absolute right-1.5 top-1 p-0.5 rounded text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleExpandAll}
+                  className="px-2.5 py-1 rounded-md text-xs font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 cursor-pointer"
+                >
+                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {fixes.length > 0 ? (
-          <>
-            <div className="hidden md:grid md:grid-cols-12 gap-4 px-4 py-2 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold text-slate-400">
-              <div className="md:col-span-4">Symptom / Error Code</div>
-              <div className="md:col-span-4">Root Cause</div>
-              <div className="md:col-span-4">Remediation</div>
-            </div>
+          filteredFixes.length > 0 ? (
+            <div className="p-3.5 space-y-2.5">
+              {filteredFixes.map(({ item: f, idx }) => {
+                const isOpen = Boolean(expandedFixes[idx]);
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-md border transition-colors ${
+                      isOpen
+                        ? 'border-blue-200 bg-white dark:border-slate-700 dark:bg-slate-950/60'
+                        : 'border-slate-200 bg-slate-50/50 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/35 dark:hover:bg-slate-800/35'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2 px-3.5 py-2.5">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggleFix(idx)}
+                        className="flex items-start gap-2 text-left min-w-0 flex-1 cursor-pointer"
+                      >
+                        {isOpen ? (
+                          <ChevronDown className="w-4 h-4 text-blue-700 dark:text-sky-400 shrink-0 mt-0.5" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5" />
+                        )}
+                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                          <FormattedText text={f.issue} />
+                        </span>
+                      </button>
 
-            <div className="divide-y divide-slate-800 text-xs">
-              {fixes.map((f, i) => (
-                <div
-                  key={i}
-                  className="px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-4 items-start hover:bg-slate-800/20 transition-colors"
-                >
-                  <div className="md:col-span-4 font-medium text-slate-100 leading-relaxed">
-                    <span className="md:hidden block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
-                      Symptom
-                    </span>
-                    <FormattedText text={f.issue} />
-                  </div>
-                  <div className="md:col-span-4 text-slate-300 leading-relaxed">
-                    <span className="md:hidden block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
-                      Root Cause
-                    </span>
-                    <FormattedText text={f.cause} />
-                  </div>
-                  <div className="md:col-span-4 flex items-start justify-between gap-3 text-slate-200 leading-relaxed">
-                    <div className="min-w-0">
-                      <span className="md:hidden block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
-                        Remediation
-                      </span>
-                      <FormattedText text={f.fix} />
+                      <button
+                        type="button"
+                        onClick={() => copyTroubleshootingRow(f, idx)}
+                        title="Copy symptom, root cause, remediation, and verification"
+                        aria-label={`Copy troubleshooting item ${idx + 1}: ${stripMarkdownMarkers(f.issue)}`}
+                        className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer"
+                      >
+                        {copiedFixIdx === idx ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                            <span className="text-emerald-700 dark:text-emerald-400">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyTroubleshootingRow(f, i)}
-                      title="Copy symptom, root cause, and remediation"
-                      aria-label={`Copy troubleshooting item ${i + 1}: ${stripMarkdownMarkers(f.issue)}`}
-                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
-                    >
-                      {copiedFixIdx === i ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
+
+                    {isOpen && (
+                      <div className="px-4 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                            Root Cause
+                          </div>
+                          <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                            <FormattedText text={f.cause} />
+                          </p>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                            Remediation
+                          </div>
+                          <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                            <FormattedText text={f.fix} />
+                          </p>
+                        </div>
+
+                        {f.verify && (
+                          <div className="space-y-1">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-sky-400">
+                              How to verify
+                            </div>
+                            <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                              <FormattedText text={f.verify} />
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </>
+          ) : (
+            <div className="px-4 py-6 text-sm text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
+              <span>No troubleshooting entries match &ldquo;{fixFilter.trim()}&rdquo;.</span>
+              <button
+                type="button"
+                onClick={() => setFixFilter('')}
+                className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Clear filter
+              </button>
+            </div>
+          )
         ) : (
-          <div className="px-4 py-6 text-xs text-slate-400">
+          <div className="px-4 py-6 text-sm text-slate-600 dark:text-slate-400">
             No troubleshooting entries recorded for this scenario.
           </div>
         )}
@@ -230,17 +346,17 @@ export default function SignInLogAnalyzerTab({ workflow }) {
 
       {/* 2. Diagnostic PowerShell & Sentinel KQL */}
       {(hasPs || hasKql || workflow.hasSignInAnalyzer) && (
-        <section className="rounded-lg border border-slate-800 bg-slate-900/60 overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
-              <Terminal className="w-3.5 h-3.5 text-slate-400" />
+        <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs dark:shadow-none">
+          <div className="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <Terminal className="w-4 h-4 text-blue-700 dark:text-slate-400" />
               <span>Diagnostic Queries ({workflow.id})</span>
             </div>
 
             {workflow.hasSignInAnalyzer && (
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-800 cursor-pointer focus-within:outline-2 focus-within:outline-sky-400">
-                  <Upload className="w-3.5 h-3.5 text-slate-400" />
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-800 cursor-pointer focus-within:outline-2 focus-within:outline-blue-700 dark:focus-within:outline-sky-400">
+                  <Upload className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                   <span>Load Sign-In JSON</span>
                   <input
                     type="file"
@@ -257,7 +373,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                     setAnalysis(analyzeSignInLogsClient(SAMPLE_SIGNIN_LOGS));
                     setShowAnalyzer(!showAnalyzer);
                   }}
-                  className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+                  className="px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 cursor-pointer"
                 >
                   {showAnalyzer ? 'Hide Sample Log Audit' : 'Inspect Sample Logs'}
                 </button>
@@ -266,7 +382,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
           </div>
 
           {uploadError && (
-            <div className="px-4 py-2 bg-rose-950/30 border-b border-rose-900/50 text-xs text-rose-200">
+            <div className="px-4 py-2 bg-rose-50 border-b border-rose-200 text-xs text-rose-800 dark:bg-rose-950/30 dark:border-rose-900/50 dark:text-rose-200">
               {uploadError}
             </div>
           )}
@@ -281,7 +397,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                         aria-label="Device code filter mode"
                         value={mode}
                         onChange={(e) => setMode(e.target.value)}
-                        className="rounded-md bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-200"
+                        className="rounded-md bg-white border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-200"
                       >
                         <option value="all_device_code">All Device Code Events</option>
                         <option value="successes_only">Allowed Sign-Ins Only (Code 0)</option>
@@ -293,7 +409,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                         aria-label="Lookback period"
                         value={days}
                         onChange={(e) => setDays(Number(e.target.value))}
-                        className="rounded-md bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-200"
+                        className="rounded-md bg-white border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-200"
                       >
                         <option value={1}>Last 24 hours</option>
                         <option value={7}>Last 7 days</option>
@@ -306,7 +422,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                     <div
                       role="tablist"
                       aria-label="Diagnostic query language"
-                      className="flex items-center gap-1 bg-slate-950 p-1 rounded-md border border-slate-800"
+                      className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-md border border-slate-200 dark:border-slate-800"
                     >
                       {[
                         { id: 'powershell', label: 'PowerShell (.ps1)' },
@@ -320,8 +436,8 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                           onClick={() => setActiveCodeTab(t.id)}
                           className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
                             effectiveCodeTab === t.id
-                              ? 'bg-slate-800 text-white border border-slate-700'
-                              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-slate-800 dark:text-white dark:border-slate-700'
+                              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'
                           }`}
                         >
                           {t.label}
@@ -329,7 +445,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                       ))}
                     </div>
                   ) : (
-                    <span className="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300">
+                    <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-xs font-medium text-slate-800 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300">
                       {hasPs ? 'PowerShell (.ps1)' : 'Log Analytics KQL'}
                     </span>
                   )}
@@ -339,15 +455,19 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                   <button
                     type="button"
                     onClick={copyCode}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                     <span>{copied ? 'Copied' : 'Copy Query'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={downloadFile}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-blue-700 hover:bg-blue-800 border border-blue-700 text-white dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-100 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download .{effectiveCodeTab === 'powershell' ? 'ps1' : 'kql'}</span>
@@ -362,17 +482,19 @@ export default function SignInLogAnalyzerTab({ workflow }) {
           )}
 
           {workflow.hasSignInAnalyzer && showAnalyzer && analysis && (
-            <div className="border-t border-slate-800 p-4 space-y-3 bg-slate-950/50">
+            <div className="border-t border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/70 dark:bg-slate-950/50">
               {analysis.phishingAlerts?.map((al, i) => (
                 <div
                   key={i}
-                  className="rounded-md border border-rose-800/60 bg-rose-950/25 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-slate-200"
+                  className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-rose-950 dark:border-rose-800/60 dark:bg-rose-950/25 dark:text-slate-200"
                 >
-                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-100 font-semibold">Split-IP session anomaly:</strong>{' '}
+                    <strong className="text-rose-950 dark:text-slate-100 font-semibold">
+                      Split-IP session anomaly:
+                    </strong>{' '}
                     <span className="font-mono">{al.upn}</span> ({al.ips.join(' → ')}) with user agent{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-slate-950 text-rose-200 border border-rose-900/60 font-mono text-[11px]">
+                    <code className="px-1.5 py-0.5 rounded bg-white text-rose-900 border border-rose-200 dark:bg-slate-950 dark:text-rose-200 dark:border-rose-900/60 font-mono text-[11px]">
                       {al.suspiciousUserAgent}
                     </code>
                     . Revoke active refresh tokens and review session correlation IDs.
@@ -380,9 +502,9 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                 </div>
               ))}
 
-              <div className="overflow-x-auto rounded-md border border-slate-800">
+              <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-transparent">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <thead className="bg-slate-100 text-slate-700 border-b border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800">
                     <tr>
                       <th className="py-2 px-3 font-semibold">User</th>
                       <th className="py-2 px-3 font-semibold">Application &rarr; Resource</th>
@@ -391,26 +513,26 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                       <th className="py-2 px-3 font-semibold">Classification</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {(analysis.events || []).map((ev) => (
-                      <tr key={ev.id} className="hover:bg-slate-900/50">
-                        <td className="py-2 px-3 font-medium text-slate-100">{ev.upn}</td>
-                        <td className="py-2 px-3 text-slate-300">
+                      <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/50">
+                        <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{ev.upn}</td>
+                        <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
                           {ev.appName} &rarr; {ev.resourceName}
                         </td>
-                        <td className="py-2 px-3 font-mono text-slate-300 tabular-nums">
+                        <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                           {ev.ip} ({ev.country})
                         </td>
                         <td className="py-2 px-3">
                           {ev.errorCode === 53003 ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                               <ShieldCheck className="w-3.5 h-3.5" /> Blocked (53003)
                             </span>
                           ) : (
-                            <span className="text-amber-300 font-medium">Allowed (0)</span>
+                            <span className="text-amber-700 dark:text-amber-300 font-medium">Allowed (0)</span>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-slate-300">
+                        <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
                           {ev.userAgent?.toLowerCase().includes('tokentactics')
                             ? 'Secondary IP token replay'
                             : !ev.isDeviceCodeDirect && ev.isProtocolTracked
