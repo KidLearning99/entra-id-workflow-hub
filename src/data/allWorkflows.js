@@ -6,9 +6,13 @@ import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScor
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
 import { EXTRA_DEEP_WORKFLOWS } from './workflowsHybridGovAuthDeep.js';
 import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
+import { CA_BEGINNER_WORKFLOWS } from './workflowsCaBeginner.js';
 import { THEORY_BY_WORKFLOW } from './theory/index.js';
 
 export const DOMAIN_DEFINITIONS = [
+  // BEGINNER TRACK (start here)
+  { id: 'ca-basics', name: 'Conditional Access for Beginners', icon: 'GraduationCap', tier: 'PRIMARY' },
+
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
   { id: 'conditional-access', name: 'Conditional Access Policies', icon: 'ShieldAlert', tier: 'PRIMARY' },
   { id: 'risky-users', name: 'Risky Users & Identity Protection', icon: 'Radar', tier: 'PRIMARY' },
@@ -35,6 +39,7 @@ export const RAW_WORKFLOWS = [
   ...ORIGINAL_SUGGESTED_WORKFLOWS,
   ...EXTRA_DEEP_WORKFLOWS,
   ...RISK_TRIAGE_WORKFLOWS,
+  ...CA_BEGINNER_WORKFLOWS,
 ];
 
 function deduplicateAndOrderWorkflows(items, domains) {

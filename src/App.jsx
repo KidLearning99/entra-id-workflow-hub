@@ -51,6 +51,7 @@ const DOMAIN_ICONS = {
   UserCheck,
   BarChart3,
   FileSearch,
+  GraduationCap,
 };
 
 /**
@@ -150,7 +151,7 @@ function workflowMatchesQuery(w, queryLower) {
 }
 
 export default function App() {
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState('CA-01');
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState('CAB-00');
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedDomains, setCollapsedDomains] = useState({});
