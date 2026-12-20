@@ -5,6 +5,10 @@ import { GROUPS_AND_DEVICES_DEEP_WORKFLOWS } from './workflowsGroupsAndDevicesDe
 import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScoreDeep.js';
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
 import { EXTRA_DEEP_WORKFLOWS } from './workflowsHybridGovAuthDeep.js';
+import { EXPANSION_SECURITY_WORKFLOWS } from './workflowsExpansionSecurity.js';
+import { EXPANSION_IDENTITY_WORKFLOWS } from './workflowsExpansionIdentity.js';
+import { EXPANSION_GOVERNANCE_WORKFLOWS } from './workflowsExpansionGovernance.js';
+import { ADOBE_SCIM_WORKFLOWS } from './workflowsAdobeScim.js';
 
 export const DOMAIN_DEFINITIONS = [
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
@@ -32,6 +36,10 @@ export const RAW_WORKFLOWS = [
   ...RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
   ...ORIGINAL_SUGGESTED_WORKFLOWS,
   ...EXTRA_DEEP_WORKFLOWS,
+  ...EXPANSION_SECURITY_WORKFLOWS,
+  ...EXPANSION_IDENTITY_WORKFLOWS,
+  ...EXPANSION_GOVERNANCE_WORKFLOWS,
+  ...ADOBE_SCIM_WORKFLOWS,
 ];
 
 function deduplicateAndOrderWorkflows(items, domains) {
