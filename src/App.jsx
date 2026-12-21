@@ -156,6 +156,9 @@ function formatTableAsMarkdown(fieldTable) {
     .join('\n');
 }
 
+const hasOverview = (w) => (Array.isArray(w?.theory) && w.theory.length > 0) || (w?.examples || []).length > 0;
+const firstTabFor = (w) => (hasOverview(w) ? 'overview' : w?.deepTheory ? 'theory' : 'steps');
+
 function workflowMatchesQuery(w, queryLower) {
   if (!queryLower) return true;
   const blob = `${w.id} ${w.scenarioTag || ''} ${w.title || ''} ${w.subtitle || ''} ${w.oneLiner || ''} ${JSON.stringify(
@@ -182,7 +185,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedDomains, setCollapsedDomains] = useState({});
 
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => firstTabFor(ALL_WORKFLOWS.find((w) => w.id === 'CAB-00')));
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
@@ -280,7 +283,7 @@ export default function App() {
 
   const selectWorkflow = (id) => {
     setSelectedWorkflowId(id);
-    setActiveTab('overview');
+    setActiveTab(firstTabFor(ALL_WORKFLOWS.find((w) => w.id === id)));
     setCurrentStepIdx(0);
     setActiveShotIdx(0);
   };
@@ -395,7 +398,8 @@ export default function App() {
   const openGuide = (id) => {
     if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
     selectWorkflow(id);
-    setActiveTab(ALL_WORKFLOWS.find((w) => w.id === id)?.deepTheory ? 'theory' : 'overview');
+    const target = ALL_WORKFLOWS.find((w) => w.id === id);
+    setActiveTab(target?.deepTheory ? 'theory' : firstTabFor(target));
     setView('runbooks');
   };
 
@@ -800,7 +804,7 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div role="tablist" aria-label="Runbook sections" className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'overview', label: 'Overview', icon: BookOpenText },
+                hasOverview(wf) && { id: 'overview', label: 'Overview', icon: BookOpenText },
                 wf.deepTheory && { id: 'theory', label: 'Theory & Concepts', icon: GraduationCap },
                 { id: 'steps', label: `Portal Walkthrough (${stepCount})`, icon: ListOrdered },
                 (wf.enterpriseScenarios || []).length > 0 && {
