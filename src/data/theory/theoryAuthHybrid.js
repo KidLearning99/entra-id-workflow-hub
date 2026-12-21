@@ -251,7 +251,7 @@ export const THEORY_AUTH_HYBRID = {
           {
             question: 'Are the voice calls even sign-ins the user started?',
             check: '`SigninLogs` for those users: IP, ASN, location and app for the sign-ins where voice satisfied MFA.',
-            interpretation: 'Calls the user did not initiate from an unfamiliar ASN are an attack using the user\'s password, not a policy problem. Hand over to the SOC (IDP-04) and reset the password.',
+            interpretation: 'Calls the user did not initiate from an unfamiliar ASN are an attack using the user\'s password, not a policy problem. Hand over to the SOC (IDP-06) and reset the password.',
           },
           {
             question: 'Do the users have a valid alternative method for the current device?',
@@ -1533,7 +1533,7 @@ export const THEORY_AUTH_HYBRID = {
             'Daily: sign-in failures with password errors for staged users vs baseline.',
             'Hourly during waves: `OnPremisesLastPasswordSyncDateTime` and PHS error events.',
             'Weekly: sign-ins using `seamlessSso` by device, to drive Phase 4.',
-            'After Phase 3: leaked credentials detections triaged under IDP-04.',
+            'After Phase 3: leaked credentials detections triaged under IDP-06.',
           ],
           risks: [
             { risk: 'Users with "must change at next logon" cannot sign in after conversion.', mitigation: 'Decide on UserForcePasswordChangeOnLogonEnabled with SSPR and writeback; test with new accounts.' },

@@ -1,4 +1,4 @@
-// Theory & enterprise scenarios: Risky Users & Identity Protection (IDP-01 .. IDP-04).
+// Theory & enterprise scenarios: Risky Users & Identity Protection (IDP-01 .. IDP-03, IDP-06).
 // Grounded in Microsoft Learn: concept-identity-protection-risks, concept-risk-detection-types,
 // howto-identity-protection-investigate-risk, howto-identity-protection-risk-feedback,
 // howto-identity-protection-remediate-unblock, and the token theft playbook.
@@ -16,7 +16,7 @@ export const LEARN_IDP = {
 const LEARN = LEARN_IDP;
 
 export const THEORY_RISKY_USERS = {
-  'IDP-04': {
+  'IDP-06': {
     theory: {
       summary:
         'Every risky sign-in is a **probability, not a verdict**. ID Protection scores how likely it is that a sign-in was not made by the account owner (sign-in risk) and how likely it is that the identity itself is compromised (user risk). The analyst\'s job is to turn that probability into one of three verdicts: **true positive** (attacker), **false positive** (it was the user and nothing was wrong), or **benign true positive** (the detection was right, but the activity was approved, such as a penetration test). You get there by comparing the suspect sign-in with the user\'s own baseline across independent pieces of evidence: network, device, authentication, session, and what happened afterwards. One odd property is noise. Several independent odd properties that line up, especially with persistence activity afterwards, is a compromise.',

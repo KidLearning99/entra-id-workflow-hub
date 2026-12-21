@@ -673,7 +673,7 @@ export const THEORY_GROUPS_DEVICES = {
           ],
           risks: [
             { risk: 'Removing the member destroys evidence.', mitigation: 'Export audit entries and the group state before changing anything.' },
-            { risk: 'The owner account itself is compromised.', mitigation: 'Treat the owner as a suspect until verified out of band; check its risk state (IDP-04).' },
+            { risk: 'The owner account itself is compromised.', mitigation: 'Treat the owner as a suspect until verified out of band; check its risk state (IDP-06).' },
             { risk: 'The attacker created other persistence before removal (new app credentials, another admin).', mitigation: 'Review every change the new member made before closing; removal alone is not remediation.' },
           ],
         },
@@ -691,7 +691,7 @@ export const THEORY_GROUPS_DEVICES = {
           {
             question: 'Was the initiator\'s sign-in risky?',
             check: 'Sign-in logs and risky sign-ins for the initiator around the time of the change.',
-            interpretation: 'A new device, hosting ASN or token replay indicator around the change makes this a compromise (see IDP-04).',
+            interpretation: 'A new device, hosting ASN or token replay indicator around the change makes this a compromise (see IDP-06).',
           },
           {
             question: 'What did the new Global Administrator do?',
@@ -1345,7 +1345,7 @@ export const THEORY_GROUPS_DEVICES = {
           {
             question: 'Was the sign-in that read the keys legitimate?',
             check: 'SigninLogs for the account: IP, ASN, device ID, compliance, MFA method, risk.',
-            interpretation: 'Usual compliant device and location supports legitimacy. A new device, unusual ASN or risk detection points to compromise (see IDP-04).',
+            interpretation: 'Usual compliant device and location supports legitimacy. A new device, unusual ASN or risk detection points to compromise (see IDP-06).',
           },
           {
             question: 'What else did the account do?',

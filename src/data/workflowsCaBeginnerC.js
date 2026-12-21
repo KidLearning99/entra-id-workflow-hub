@@ -11,7 +11,7 @@ const CAB_12 = makeBeginnerPolicy({
   license: 'Entra ID P2 (Microsoft 365 E5 or Entra ID P2 add-on)',
   licenseNote: '**Entra ID P2** is needed for the sign-in risk condition.',
   before: [
-    '**Plain words:** **Sign-in risk** is Entra\'s guess (Low, Medium, High) that a sign-in was not made by the real owner, based on things like an unfamiliar location, device or an IP known for attacks. To learn how to tell a real attack from a false alarm, see IDP-04.',
+    '**Plain words:** **Sign-in risk** is Entra\'s guess (Low, Medium, High) that a sign-in was not made by the real owner, based on things like an unfamiliar location, device or an IP known for attacks. To learn how to tell a real attack from a false alarm, see IDP-06.',
     '**Check everyone has MFA:** People must already have an MFA method, or they cannot pass the check.',
     '**Retire the old risk policy:** If you still use the legacy sign-in risk policy under `ID Protection`, plan to move to this Conditional Access version. Microsoft is retiring the legacy policies.',
   ],
@@ -36,7 +36,7 @@ const CAB_12 = makeBeginnerPolicy({
   when: [{ label: 'Any tenant with Entra ID P2', text: 'It lets real users fix a false alarm themselves by completing MFA, while attackers are stopped.' }],
   nuances: [
     { title: 'Passing MFA clears the risk', body: 'When the real user completes MFA on a risky sign-in, Entra marks that sign-in risk as remediated. No admin work needed.' },
-    { title: 'Some token theft detections are not cleared by MFA', body: 'For detections like Anomalous token or Attacker in the Middle, Microsoft no longer treats MFA as remediation. Those need investigation (IDP-04).' },
+    { title: 'Some token theft detections are not cleared by MFA', body: 'For detections like Anomalous token or Attacker in the Middle, Microsoft no longer treats MFA as remediation. Those need investigation (IDP-06).' },
   ],
   fixes: [{ issue: 'A user gets MFA every time they sign in from a new laptop', cause: 'Unfamiliar device or location raised sign-in risk to Medium.', fix: 'Expected. Once the device becomes familiar, the prompts stop. Add trusted office IPs as named locations to reduce noise (IDP-03).' }],
   psBody: `    Conditions  = @{
@@ -51,14 +51,14 @@ const CAB_12 = makeBeginnerPolicy({
   how: { body: ['During sign-in, Entra scores the sign-in risk. If it is Medium or High, the policy applies and asks for MFA. "Every time" means an existing session cannot be reused to skip it.'] },
   userSees: ['Usually nothing. On a risky sign-in, an MFA prompt even if they did MFA recently.'],
   whoOut: ['Emergency access accounts.'],
-  fits: ['Pairs with CAB-13 (user risk). For investigation, see IDP-04. For the advanced design, see IDP-01.'],
+  fits: ['Pairs with CAB-13 (user risk). For investigation, see IDP-06. For the advanced design, see IDP-01.'],
   facts: [
     ['Licence', 'Entra ID P2', 'Needed for the risk condition'],
     ['Risk levels', 'High and Medium', 'Microsoft recommendation'],
     ['Session', 'Sign-in frequency Every time', 'Forces a fresh check'],
     ['Self-remediation', 'Completing MFA clears sign-in risk', 'Fewer tickets'],
   ],
-  myths: [{ myth: 'Risky sign-in means the account is hacked.', reality: 'It means Entra is not sure. Many are false alarms (travel, new device). IDP-04 shows how to tell.' }],
+  myths: [{ myth: 'Risky sign-in means the account is hacked.', reality: 'It means Entra is not sure. Many are false alarms (travel, new device). IDP-06 shows how to tell.' }],
   refs: [{ title: 'Require MFA for elevated sign-in risk', url: 'https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-risk-based-sign-in' }, { title: 'Configure and enable risk policies', url: 'https://learn.microsoft.com/en-us/entra/id-protection/howto-identity-protection-configure-risk-policies' }],
   rollout: {
     title: 'Turning on sign-in risk for 1,000 users with E5',
@@ -140,7 +140,7 @@ const CAB_13 = makeBeginnerPolicy({
   how: { body: ['When the user\'s risk is High, the policy applies. Password users complete MFA and then change their password; passwordless users have their sessions revoked and sign in again. Then the risk is marked remediated.'] },
   userSees: ['A message that their account needs attention, an MFA prompt, then either a password change screen or a fresh sign-in.'],
   whoOut: ['Emergency access accounts. Guests are not supported by Require risk remediation.'],
-  fits: ['Pairs with CAB-12. If you need to investigate before letting the user fix it themselves, use the triage steps in IDP-04 and the containment steps in IDP-02.'],
+  fits: ['Pairs with CAB-12. If you need to investigate before letting the user fix it themselves, use the triage steps in IDP-06 and the containment steps in IDP-02.'],
   facts: [
     ['Licence', 'Entra ID P2', 'Needed for user risk'],
     ['Risk level', 'High', 'Microsoft recommendation'],
@@ -247,7 +247,7 @@ const CAB_14 = makeBeginnerPolicy({
     questions: [{ question: 'Which country and IP did Entra see?', check: 'Sign-in → Location and IP.', interpretation: 'Confirms if it is a blocked country.' }],
     decision: [
       ['Blocked country, approved travel', 'Working as intended', 'Add to the travel group for the trip dates'],
-      ['Unexpected country, user did not travel', 'Possible compromise', 'Investigate with IDP-04'],
+      ['Unexpected country, user did not travel', 'Possible compromise', 'Investigate with IDP-06'],
     ],
   },
 });

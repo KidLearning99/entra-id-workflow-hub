@@ -1,5 +1,5 @@
 // Theory & enterprise scenarios: Risky Users & Identity Protection core runbooks (IDP-01 .. IDP-03).
-// IDP-04 (sign-in risk triage, true vs false positive) lives in theoryRiskyUsers.js; this file cross-references it.
+// IDP-06 (sign-in risk triage, true vs false positive) lives in theoryRiskyUsers.js; this file cross-references it.
 // Grounded in Microsoft Learn: howto-identity-protection-configure-risk-policies, concept-identity-protection-policies,
 // howto-identity-protection-remediate-unblock, concept-session-lifetime, concept-conditional-access-grant,
 // users-revoke-access, refresh-tokens, concept-primary-refresh-token, concept-continuous-access-evaluation,
@@ -33,7 +33,7 @@ export const THEORY_RISKY_USERS_CORE = {
         {
           heading: 'How risk reaches Conditional Access, and why there are two policies',
           body: [
-            'During each sign-in, ID Protection runs its real-time detections and hands Conditional Access two values: the sign-in risk level of this request and the current user risk level of the account. Policies whose risk condition matches then apply their grant and session controls. Offline detections arrive later (see IDP-04 for the 5 to 10 minute and up to 48 hour timings), so they cannot change the decision for the sign-in that already happened. They raise user risk instead, which is enforced at the user\'s next token request. For CAE-capable Microsoft 365 clients, high user risk is also a critical event, so Exchange, SharePoint, Teams and Graph can reject the existing token without waiting for it to expire.',
+            'During each sign-in, ID Protection runs its real-time detections and hands Conditional Access two values: the sign-in risk level of this request and the current user risk level of the account. Policies whose risk condition matches then apply their grant and session controls. Offline detections arrive later (see IDP-06 for the 5 to 10 minute and up to 48 hour timings), so they cannot change the decision for the sign-in that already happened. They raise user risk instead, which is enforced at the user\'s next token request. For CAE-capable Microsoft 365 clients, high user risk is also a critical event, so Exchange, SharePoint, Teams and Graph can reject the existing token without waiting for it to expire.',
             'Microsoft explicitly warns against putting sign-in risk and user risk conditions in the same policy. The two conditions need different remediations, and a combined policy only applies when both conditions match at once, which quietly leaves gaps. Build one sign-in risk policy and one user risk policy (plus cohort-specific variants where needed), each targeting **All resources**.',
           ],
         },
@@ -41,7 +41,7 @@ export const THEORY_RISKY_USERS_CORE = {
           heading: 'Choosing risk levels: coverage versus interruptions',
           body: [
             'A policy only fires when the risk level matches the levels you selected. Applying a control only at **High** keeps interruptions rare, but every Low and Medium detection passes through untouched, and some real compromises never reach High. Selecting Medium or Low adds prompts. Microsoft\'s baseline is: sign-in risk **Medium and High** requires MFA (as an authentication strength) with sign-in frequency **Every time**, and user risk **High** requires risk remediation.',
-            'The cost of a Medium sign-in risk policy is low because the remediation is just an MFA prompt that the real user passes in seconds, and passing it marks the risk Remediated with the detail `User passed multifactor authentication`. That self-remediation is also what stops unremediated sign-in risk from accumulating into user risk. For user risk the remediation is heavier (a password change or a full reauthentication), which is why High is the usual threshold. Detections that never reach your configured level still need a human, which is the triage process in IDP-04.',
+            'The cost of a Medium sign-in risk policy is low because the remediation is just an MFA prompt that the real user passes in seconds, and passing it marks the risk Remediated with the detail `User passed multifactor authentication`. That self-remediation is also what stops unremediated sign-in risk from accumulating into user risk. For user risk the remediation is heavier (a password change or a full reauthentication), which is why High is the usual threshold. Detections that never reach your configured level still need a human, which is the triage process in IDP-06.',
             'Organisations that are largely passwordless see far fewer risky users, because most detections that accrue user risk are password driven. Microsoft\'s guidance for phishing-resistant passwordless users is to investigate and act on any Medium user risk as well, and to block High risk users until they are investigated.',
           ],
         },
@@ -57,7 +57,7 @@ export const THEORY_RISKY_USERS_CORE = {
           heading: 'Why sign-in frequency Every time matters',
           body: [
             'Without a sign-in frequency control, a risky request that arrives with a session or refresh token that already carries an MFA claim can satisfy "require MFA" without anyone being prompted. **Every time** forces full reauthentication whenever the session is evaluated, so a risky sign-in has to prove itself again rather than ride an earlier proof. Conditional Access allows five minutes of clock skew, so a user who just completed MFA is not prompted twice within five minutes. The `everyTime` value is only available for risky users, risky sign-ins and Intune device enrollment.',
-            'Two cautions. Every time without an MFA or authentication strength grant can cause sign-in loops. And for token theft detections (Anomalous token, Attacker in the Middle, Token issuer anomaly, Verified threat actor IP, Microsoft Entra threat intelligence), Microsoft no longer auto-remediates sessions that carry an MFA claim: the user risk policy has to drive a password change or reauthentication (see IDP-04). Use the built-in **Multifactor authentication** authentication strength rather than the plain MFA checkbox so passkey and Windows Hello users satisfy the policy, and the **Passwordless MFA** or **Phishing-resistant MFA** strength for passwordless cohorts (see CA-03).',
+            'Two cautions. Every time without an MFA or authentication strength grant can cause sign-in loops. And for token theft detections (Anomalous token, Attacker in the Middle, Token issuer anomaly, Verified threat actor IP, Microsoft Entra threat intelligence), Microsoft no longer auto-remediates sessions that carry an MFA claim: the user risk policy has to drive a password change or reauthentication (see IDP-06). Use the built-in **Multifactor authentication** authentication strength rather than the plain MFA checkbox so passkey and Windows Hello users satisfy the policy, and the **Passwordless MFA** or **Phishing-resistant MFA** strength for passwordless cohorts (see CA-03).',
           ],
         },
         {
@@ -137,7 +137,7 @@ export const THEORY_RISKY_USERS_CORE = {
             'Service desk: handles remediation calls during the pilot and runs the "user cannot remediate" playbook.',
             'Clinical IT lead: confirms which passwordless staff use shared workstations and how they reauthenticate.',
             'AD and sync team: confirms password writeback and PHS health and owns the on-premises password change process.',
-            'SOC: works the existing High risk backlog (IDP-04) before enforcement.',
+            'SOC: works the existing High risk backlog (IDP-06) before enforcement.',
             'Change advisory board: approves each enforcement phase.',
           ],
           prerequisites: [
@@ -221,7 +221,7 @@ export const THEORY_RISKY_USERS_CORE = {
             '`AADRiskyUsers` where `RiskDetail` shows a secure password change or an admin temporary password, to confirm remediation now lands.',
           ],
           risks: [
-            { risk: 'Dismissing risk to close tickets quickly hides a real compromise.', mitigation: 'SOC confirms each user\'s detections are benign (IDP-04) before any dismissal; otherwise use a temporary password, which remediates properly.' },
+            { risk: 'Dismissing risk to close tickets quickly hides a real compromise.', mitigation: 'SOC confirms each user\'s detections are benign (IDP-06) before any dismissal; otherwise use a temporary password, which remediates properly.' },
             { risk: 'Registering MFA for a risky user while an attacker may hold the password.', mitigation: 'Issue a Temporary Access Pass after out-of-band identity verification, not self-service registration (see AUTH-02).' },
             { risk: 'Excluding stuck users from the policy "until it is fixed" and never adding them back.', mitigation: 'No exclusions without a ticket and an expiry date; fix the cause instead and let the policy remediate.' },
           ],
@@ -245,7 +245,7 @@ export const THEORY_RISKY_USERS_CORE = {
           {
             question: 'Does the user pass MFA but stay at risk?',
             check: 'Risk history: which detections are active. Look for token theft detections (Anomalous token, Attacker in the Middle, Token issuer anomaly).',
-            interpretation: 'For those detections MFA no longer remediates. The user must complete the secure password change or reauthentication the policy demands. This is working as designed; check the session evidence (IDP-04) before calling it a false positive.',
+            interpretation: 'For those detections MFA no longer remediates. The user must complete the secure password change or reauthentication the policy demands. This is working as designed; check the session evidence (IDP-06) before calling it a false positive.',
           },
           {
             question: 'Is a second user risk policy applying a different control?',
@@ -270,7 +270,7 @@ export const THEORY_RISKY_USERS_CORE = {
             ['Not registered for MFA', 'Registration gap', 'Verify out of band, TAP, register; registration campaign for the cohort'],
             ['Synced user, writeback errors', 'Writeback broken', 'Restore writeback; admin temporary password meanwhile'],
             ['Changed password on-premises, still at risk', 'Hybrid setting off or PHS missing', 'Enable the on-premises setting with PHS, or complete the cloud flow'],
-            ['Token theft detection active, user passed MFA', 'Working as designed', 'Complete secure change or reauthentication; investigate per IDP-04'],
+            ['Token theft detection active, user passed MFA', 'Working as designed', 'Complete secure change or reauthentication; investigate per IDP-06'],
             ['Two user risk policies applied', 'Precedence conflict', 'One user risk policy per user'],
             ['Guest account', 'Unsupported control', 'Exclude guests from Require risk remediation'],
           ],
@@ -434,7 +434,7 @@ export const THEORY_RISKY_USERS_CORE = {
           {
             question: 'Was MFA bypassed by token theft, or did the attacker pass MFA themselves?',
             check: 'Sign-in details for the attacker IP: authentication requirement, `Previously satisfied` versus fresh MFA, and the Attacker in the Middle detection.',
-            interpretation: 'AiTM relays the user\'s own MFA and steals the session, so attacker sign-ins show MFA satisfied. MFA is not evidence of safety here (see IDP-04).',
+            interpretation: 'AiTM relays the user\'s own MFA and steals the session, so attacker sign-ins show MFA satisfied. MFA is not evidence of safety here (see IDP-06).',
           },
           {
             question: 'What did the attacker register?',
@@ -565,7 +565,7 @@ export const THEORY_RISKY_USERS_CORE = {
           heading: 'Privacy relays, consumer VPNs and anonymizers',
           body: [
             '**Anonymous IP address** is a real-time detection, available even on Free and P1, for sign-ins from IPs associated with Tor or anonymous VPNs. Consumer VPN apps and privacy relays such as Apple\'s iCloud Private Relay route traffic through shared exit infrastructure, so legitimate users can trigger anonymizer or unfamiliar-property detections. These ranges are shared by definition: never add them to a named location, trusted or otherwise, as an exception.',
-            'The practical handling is a mix. The sign-in risk MFA policy absorbs the occasional prompt; users learn that personal VPNs on corporate devices cause prompts; and the endpoint team decides whether managed corporate devices should allow privacy relays at all. For a user who is noisy only because of a relay, confirming the sign-in safe after checking device and session evidence (IDP-04) is the right verdict. Excluding them from the risk policy is not.',
+            'The practical handling is a mix. The sign-in risk MFA policy absorbs the occasional prompt; users learn that personal VPNs on corporate devices cause prompts; and the endpoint team decides whether managed corporate devices should allow privacy relays at all. For a user who is noisy only because of a relay, confirming the sign-in safe after checking device and session evidence (IDP-06) is the right verdict. Excluding them from the risk policy is not.',
           ],
         },
         {
@@ -579,7 +579,7 @@ export const THEORY_RISKY_USERS_CORE = {
           heading: 'Tuning without blinding yourself',
           body: [
             'Work from data. Group risky sign-ins by IP and ASN and count distinct users: one IP with many risky users over many weeks is usually an unmapped egress. But the same pattern also fits a password spray from one attacker IP, so check failure rates, user agents, and whether the IP is in your network team\'s inventory before you trust anything.',
-            'Feedback is part of tuning. **Confirm safe** tells the model the detection was a false positive so similar sign-ins are not considered risky; **Dismiss** clears the risk but keeps evaluating similar activity and is meant for benign true positives such as a pen test (see IDP-04). Confirming safe in bulk without evidence teaches the model the wrong thing.',
+            'Feedback is part of tuning. **Confirm safe** tells the model the detection was a false positive so similar sign-ins are not considered risky; **Dismiss** clears the risk but keeps evaluating similar activity and is meant for benign true positives such as a pen test (see IDP-06). Confirming safe in bulk without evidence teaches the model the wrong thing.',
             'What not to do: exclude noisy users or groups from risk policies, drop the sign-in risk policy to High only, or trust a range "temporarily". Each removes protection for everyone the change touches, and temporary trust is rarely removed.',
           ],
         },
@@ -650,7 +650,7 @@ export const THEORY_RISKY_USERS_CORE = {
             'Written confirmation from the vendor of dedicated versus shared egress IPs.',
             'A change record template for every named location change that includes the evidence of dedication.',
           ],
-          pilot: 'One region\'s stores (about 1,200 users) for two weeks after their dedicated egress IPs are added as trusted. Compare daily risky sign-ins per 1,000 users with the untouched region, and review every remaining detection from the pilot IPs with the IDP-04 walk to prove nothing real is being suppressed.',
+          pilot: 'One region\'s stores (about 1,200 users) for two weeks after their dedicated egress IPs are added as trusted. Compare daily risky sign-ins per 1,000 users with the untouched region, and review every remaining detection from the pilot IPs with the IDP-06 walk to prove nothing real is being suppressed.',
           rollout: [
             'Phase 1: run the egress analysis and classify every IP with more than 5 distinct risky users as corporate NAT, dedicated SASE, shared SASE, or unknown.',
             'Phase 2: add the head office NAT and legacy VPN ranges as a trusted named location, and tag the same ranges as corporate in Defender for Cloud Apps.',

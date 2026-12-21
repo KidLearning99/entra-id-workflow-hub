@@ -1,13 +1,13 @@
-// IDP-04: Sign-in risk triage. How an analyst proves a risky sign-in is a true positive,
+// IDP-06: Sign-in risk triage. How an analyst proves a risky sign-in is a true positive,
 // a false positive, or a benign true positive, and what each verdict does to the risk engine.
 // Facts grounded in Microsoft Learn (Entra ID Protection: risk detections, investigate risk,
 // remediate and unblock, risk feedback) and the Microsoft token theft playbook.
 
 export const RISK_TRIAGE_WORKFLOWS = [
   {
-    id: 'IDP-04',
+    id: 'IDP-06',
     domainId: 'risky-users',
-    scenarioTag: '4. Sign-In Risk Triage: True vs False Positive',
+    scenarioTag: '6. Sign-In Risk Triage: True vs False Positive',
     title: 'Sign-In Risk Triage: Proving a True Positive vs a False Positive',
     subtitle:
       'Evidence-led investigation of a risky sign-in: IP and ASN, device state, MFA result, session and token history, then the right verdict',

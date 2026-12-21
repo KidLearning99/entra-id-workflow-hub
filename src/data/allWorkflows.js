@@ -12,6 +12,7 @@ import { ADOBE_SCIM_WORKFLOWS } from './workflowsAdobeScim.js';
 import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
 import { CA_BEGINNER_WORKFLOWS } from './workflowsCaBeginner.js';
 import { THEORY_BY_WORKFLOW } from './theory/index.js';
+import { INSIGHTS_BY_WORKFLOW } from './communityInsights.js';
 
 export const DOMAIN_DEFINITIONS = [
   // BEGINNER TRACK (start here)
@@ -75,6 +76,7 @@ function attachTheory(items, theoryMap) {
       ...item,
       deepTheory: extra.theory || (item.theory && !Array.isArray(item.theory) ? item.theory : undefined),
       enterpriseScenarios: item.enterpriseScenarios || extra.enterpriseScenarios,
+      communityInsights: INSIGHTS_BY_WORKFLOW[item.id],
     };
   });
 }

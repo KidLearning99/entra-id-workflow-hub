@@ -157,7 +157,8 @@ function formatTableAsMarkdown(fieldTable) {
 }
 
 const hasOverview = (w) => (Array.isArray(w?.theory) && w.theory.length > 0) || (w?.examples || []).length > 0;
-const firstTabFor = (w) => (hasOverview(w) ? 'overview' : w?.deepTheory ? 'theory' : 'steps');
+const hasTheoryTab = (w) => Boolean(w?.deepTheory || (w?.communityInsights || []).length > 0);
+const firstTabFor = (w) => (hasOverview(w) ? 'overview' : hasTheoryTab(w) ? 'theory' : 'steps');
 
 function workflowMatchesQuery(w, queryLower) {
   if (!queryLower) return true;
@@ -165,7 +166,7 @@ function workflowMatchesQuery(w, queryLower) {
     w.theory || []
   )} ${JSON.stringify(w.examples || [])} ${JSON.stringify(w.steps || [])} ${JSON.stringify(
     w.rulesAndNuances || {}
-  )} ${JSON.stringify(w.troubleshootingFixes || [])} ${JSON.stringify(w.deepTheory || {})} ${JSON.stringify(
+  )} ${JSON.stringify(w.troubleshootingFixes || [])} ${JSON.stringify(w.deepTheory || {})} ${JSON.stringify(w.communityInsights || [])} ${JSON.stringify(
     w.enterpriseScenarios || []
   )}`.toLowerCase();
   return blob.includes(queryLower);
@@ -399,7 +400,7 @@ export default function App() {
     if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
     selectWorkflow(id);
     const target = ALL_WORKFLOWS.find((w) => w.id === id);
-    setActiveTab(target?.deepTheory ? 'theory' : firstTabFor(target));
+    setActiveTab(hasTheoryTab(target) ? 'theory' : firstTabFor(target));
     setView('runbooks');
   };
 
@@ -805,7 +806,7 @@ export default function App() {
             <div role="tablist" aria-label="Runbook sections" className="flex flex-wrap items-center gap-1.5">
               {[
                 hasOverview(wf) && { id: 'overview', label: 'Overview', icon: BookOpenText },
-                wf.deepTheory && { id: 'theory', label: 'Theory & Concepts', icon: GraduationCap },
+                hasTheoryTab(wf) && { id: 'theory', label: 'Theory & Concepts', icon: GraduationCap },
                 { id: 'steps', label: `Portal Walkthrough (${stepCount})`, icon: ListOrdered },
                 (wf.enterpriseScenarios || []).length > 0 && {
                   id: 'enterprise',
@@ -861,7 +862,7 @@ export default function App() {
           {/* TAB 1: OVERVIEW (THEORY & WORKED EXAMPLES) */}
           {activeTab === 'overview' && <OverviewTab key={wf.id} workflow={wf} />}
 
-          {activeTab === 'theory' && wf.deepTheory && (
+          {activeTab === 'theory' && hasTheoryTab(wf) && (
             <div className="dark-first">
               <TheoryTab key={wf.id} workflow={wf} />
             </div>
