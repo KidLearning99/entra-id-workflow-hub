@@ -942,7 +942,7 @@ export const THEORY_CONDITIONAL_ACCESS = {
           heading: 'Risk as a Conditional Access condition',
           body: [
             '**Sign-in risk** is the probability that this authentication request is not from the owner; **user risk** is the probability that the identity is compromised. Both are conditions, evaluated like any other assignment, and Learn warns not to combine them in one policy: create separate policies for each. Microsoft\'s recommendation is to require MFA strength plus sign-in frequency **Every time** for Medium and High sign-in risk, and **Require risk remediation** for High user risk.',
-            'Risk is only as good as the detections behind it (see IDP-04). Real-time detections can influence the sign-in; offline detections arrive later and raise user risk afterwards. Trusted named locations are used by some detections to reduce false positives, which is one reason only dedicated corporate egress ranges should be marked trusted.',
+            'Risk is only as good as the detections behind it (see IDP-06). Real-time detections can influence the sign-in; offline detections arrive later and raise user risk afterwards. Trusted named locations are used by some detections to reduce false positives, which is one reason only dedicated corporate egress ranges should be marked trusted.',
           ],
         },
         {
@@ -1035,7 +1035,7 @@ export const THEORY_CONDITIONAL_ACCESS = {
           prerequisites: [
             'MFA registration campaign so that every active user has at least one method before enforcement.',
             'Password writeback enabled and tested for hybrid users.',
-            'Backlog of at-risk users investigated (IDP-04) and remediated or confirmed safe before enabling policies, as Learn recommends.',
+            'Backlog of at-risk users investigated (IDP-06) and remediated or confirmed safe before enabling policies, as Learn recommends.',
             'External users group created for exclusion.',
           ],
           pilot: 'Two weeks report-only for both CA policies while the legacy policies stay on, comparing results. Evidence: number of users who would be `User action required` versus `Failure`, and how many of those have no registered method. Then one week enforced for IT and a volunteer group.',

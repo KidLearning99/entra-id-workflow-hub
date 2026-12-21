@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BookMarked, Radar, ScrollText, ExternalLink, TriangleAlert, Copy, Check, Lightbulb } from 'lucide-react';
 import { FormattedText, stripMarkdownMarkers } from './FormattedText.jsx';
+import CommunityInsights from './CommunityInsights.jsx';
 
 function theoryToMarkdown(workflow) {
   const t = workflow.deepTheory || {};
@@ -30,6 +31,15 @@ function theoryToMarkdown(workflow) {
     for (const m of t.misconceptions) out.push(`- Myth: ${stripMarkdownMarkers(m.myth)}`, `  Reality: ${stripMarkdownMarkers(m.reality)}`);
     out.push('');
   }
+  const insights = workflow.communityInsights || [];
+  if (insights.length) {
+    out.push('## What experienced admins say', '');
+    for (const i of insights) {
+      out.push(`- ${i.takeaway}`, `  Try this: ${i.tryThis}`, `  Source: ${i.src.author}, ${i.src.title} (${i.src.date}) ${i.src.url}`);
+      out.push(`  Microsoft Learn check (${i.learnCheck.status === 'agrees' ? 'matches' : 'adds a caution'}): ${i.learnCheck.note} ${i.learnCheck.url}`);
+    }
+    out.push('');
+  }
   if (t.references?.length) {
     out.push('## Microsoft Learn references', '', ...t.references.map((r) => `- ${r.title}: ${r.url}`));
   }
@@ -42,8 +52,11 @@ export default function TheoryTab({ workflow }) {
 
   if (!t) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
-        Theory notes for this runbook have not been written yet.
+      <div className="space-y-4">
+        <CommunityInsights insights={workflow.communityInsights} />
+        <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
+          The full theory notes for this runbook are on its Overview tab.
+        </div>
       </div>
     );
   }
@@ -87,6 +100,8 @@ export default function TheoryTab({ workflow }) {
           </p>
         </section>
       )}
+
+      <CommunityInsights insights={workflow.communityInsights} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8 space-y-4">

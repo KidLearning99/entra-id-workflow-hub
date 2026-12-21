@@ -238,7 +238,7 @@ export const THEORY_PIM_AUDIT_SCORE = {
           },
           {
             question: 'Is the session the activation came from consistent with the engineer\'s baseline?',
-            check: 'Compare the activation session IP, ASN, user agent and device with the last 30 days. Check the session ID for use from a second location (see IDP-04 techniques).',
+            check: 'Compare the activation session IP, ASN, user agent and device with the last 30 days. Check the session ID for use from a second location (see IDP-06 techniques).',
             interpretation: 'Home ISP and known device fit an on-call engineer. A hosting ASN or a second ASN using the same session points to token theft.',
           },
           {
@@ -1020,7 +1020,7 @@ export const THEORY_PIM_AUDIT_SCORE = {
         objective:
           'One standard set of high-value audit detections deployed to every tenant, tuned so known automation and approved changes do not alert, with a documented triage path for each.',
         planning: {
-          scope: 'In: audit-log detections for role grants outside PIM, app and service principal credential additions, application permission grants, CA policy update and delete, cross-tenant access policy changes, federation changes, and diagnostic settings changes. Out: sign-in risk detections (IDP-04) and workload activity in Microsoft 365.',
+          scope: 'In: audit-log detections for role grants outside PIM, app and service principal credential additions, application permission grants, CA policy update and delete, cross-tenant access policy changes, federation changes, and diagnostic settings changes. Out: sign-in risk detections (IDP-06) and workload activity in Microsoft 365.',
           stakeholders: [
             'Detection engineering lead: writes and versions the rules.',
             'SOC analysts: triage and feed back false positives.',

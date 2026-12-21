@@ -77,12 +77,16 @@ Keyboard shortcuts in the UI:
 Tabs are numbered in order and only shown when the runbook has content for them:
 
 1. **Overview**: architecture, theory and worked examples (`theory` array and `examples`).
-2. **Theory & Concepts**: how the feature works, key concepts, licensing and roles, where the evidence lives, common misconceptions, Microsoft Learn references (`deepTheory`, from `src/data/theory/`).
+2. **Theory & Concepts**: how the feature works, key concepts, licensing and roles, where the evidence lives, common misconceptions, Microsoft Learn references (`deepTheory`, from `src/data/theory/`). It also shows **What experienced admins say**: credited tips from Microsoft MVPs, ASD and CyberCX, each checked against Microsoft Learn (`src/data/communityInsights.js`).
 3. **Portal Walkthrough**: the click-by-click steps.
 4. **Enterprise Scenarios**: planned real-world scenarios with scope, stakeholders, prerequisites, pilot, rollout, rollback, monitoring, risks, investigation walks and decision matrices.
 5. **Scope & Guardrails**, 6. **Troubleshooting & KQL**, 7. **Automation & Code**.
 
 Content refers to tabs by name, not number, so adding a tab never breaks a reference.
+
+## Community Insights
+
+`src/data/communityInsights.js` holds short, plain-English tips from well-known Entra practitioners and Australian guidance (Microsoft MVPs, the ASD Blueprint for Secure Cloud, CyberCX). Every tip is written in our own words, links to its source, and carries a `learnCheck` (`agrees` or `nuance`) with the Microsoft Learn page it was checked against. Tips attach to runbooks through `appliesTo` ids and render at the top of the Theory & Concepts tab.
 
 ## Interactive Views
 

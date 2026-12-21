@@ -168,7 +168,7 @@ export const EXPLORER_SCENARIOS = [
     level: 'Intermediate',
     summary: 'An attacker has Jordan\'s password and signs in through an anonymous VPN. ID Protection flags the risk, a rule asks for MFA, and Jordan denies the prompt.',
     guide: 'CAB-12',
-    related: 'IDP-04',
+    related: 'IDP-06',
     steps: [
       {
         from: 'user', to: 'network', label: 'Stolen password',
@@ -209,7 +209,7 @@ export const EXPLORER_SCENARIOS = [
       {
         from: 'idp', to: 'logs', label: 'Risky sign-in',
         title: 'The admin investigates',
-        detail: 'The admin opens Risky sign-ins, checks the IP owner, location and device, and talks to Jordan. Jordan confirms it was not them, so the admin chooses Confirm compromised, resets the password and revokes sessions. The IDP-04 runbook walks through this check step by step.',
+        detail: 'The admin opens Risky sign-ins, checks the IP owner, location and device, and talks to Jordan. Jordan confirms it was not them, so the admin chooses Confirm compromised, resets the password and revokes sessions. The IDP-06 runbook walks through this check step by step.',
         log: { event: 'Admin: Confirm compromised', result: 'Remediated', tone: 'ok' },
       },
     ],
