@@ -494,7 +494,7 @@ export default function SignInLogAnalyzerTab({ workflow }) {
                       Split-IP session anomaly:
                     </strong>{' '}
                     <span className="font-mono">{al.upn}</span> ({al.ips.join(' → ')}) with user agent{' '}
-                    <code className="px-1.5 py-0.5 rounded bg-white text-rose-900 border border-rose-200 dark:bg-slate-950 dark:text-rose-200 dark:border-rose-900/60 font-mono text-[11px]">
+                    <code className="px-1.5 py-0.5 rounded bg-white text-rose-900 border border-rose-200 dark:bg-slate-950 dark:text-rose-200 dark:border-rose-900/60 font-mono text-xs">
                       {al.suspiciousUserAgent}
                     </code>
                     . Revoke active refresh tokens and review session correlation IDs.

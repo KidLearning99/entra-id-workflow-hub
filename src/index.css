@@ -60,3 +60,65 @@
     background: #334155;
   }
 }
+
+/* Text size control (set on <html data-text-size>). Everything is sized in rem, so it all scales. */
+html[data-text-size='normal'] { font-size: 100%; }
+html[data-text-size='large'] { font-size: 112.5%; }
+html[data-text-size='larger'] { font-size: 125%; }
+
+body { line-height: 1.6; }
+
+/* Light mode: swap the slate scale and darken accent text so it reads on white. */
+/* Light mode for the dark-first components (Theory, Scenarios, Explorer, Simulator, toolbar):
+   swap the slate scale and darken accent text inside .dark-first when the page is not in dark mode. */
+html:not(.dark) .dark-first {
+  --color-slate-950: #f6f8fb;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e3e8ef;
+  --color-slate-700: #cfd6e0;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #4b5a6e;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+  --color-slate-50: #020617;
+  --color-white: #0f172a;
+  --color-sky-200: #075985;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-amber-200: #78350f;
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-rose-200: #881337;
+  --color-rose-300: #be123c;
+  --color-rose-400: #e11d48;
+  --color-violet-200: #4c1d95;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #7c3aed;
+  --color-indigo-300: #4338ca;
+  --color-indigo-400: #4f46e5;
+  --color-cyan-300: #0e7490;
+  --color-cyan-400: #0891b2;
+  --color-teal-300: #0f766e;
+  --color-teal-400: #0d9488;
+  --color-orange-300: #c2410c;
+  --color-orange-400: #ea580c;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #9333ea;
+  --color-fuchsia-300: #a21caf;
+  --color-yellow-300: #a16207;
+  --color-lime-300: #4d7c0f;
+}
+
+/* Inline code chips use the site's own light colours, so undo the swap for them. */
+html:not(.dark) .dark-first .undo-swap {
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}

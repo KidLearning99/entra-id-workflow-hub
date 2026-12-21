@@ -9,8 +9,14 @@ import { EXPANSION_SECURITY_WORKFLOWS } from './workflowsExpansionSecurity.js';
 import { EXPANSION_IDENTITY_WORKFLOWS } from './workflowsExpansionIdentity.js';
 import { EXPANSION_GOVERNANCE_WORKFLOWS } from './workflowsExpansionGovernance.js';
 import { ADOBE_SCIM_WORKFLOWS } from './workflowsAdobeScim.js';
+import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
+import { CA_BEGINNER_WORKFLOWS } from './workflowsCaBeginner.js';
+import { THEORY_BY_WORKFLOW } from './theory/index.js';
 
 export const DOMAIN_DEFINITIONS = [
+  // BEGINNER TRACK (start here)
+  { id: 'ca-basics', name: 'Conditional Access for Beginners', icon: 'GraduationCap', tier: 'PRIMARY' },
+
   // PRIMARY DOMAINS (Ordered strictly by enterprise admin priority)
   { id: 'conditional-access', name: 'Conditional Access Policies', icon: 'ShieldAlert', tier: 'PRIMARY' },
   { id: 'risky-users', name: 'Risky Users & Identity Protection', icon: 'Radar', tier: 'PRIMARY' },
@@ -40,6 +46,8 @@ export const RAW_WORKFLOWS = [
   ...EXPANSION_IDENTITY_WORKFLOWS,
   ...EXPANSION_GOVERNANCE_WORKFLOWS,
   ...ADOBE_SCIM_WORKFLOWS,
+  ...RISK_TRIAGE_WORKFLOWS,
+  ...CA_BEGINNER_WORKFLOWS,
 ];
 
 function deduplicateAndOrderWorkflows(items, domains) {
@@ -60,7 +68,21 @@ function deduplicateAndOrderWorkflows(items, domains) {
   });
 }
 
-export const ALL_WORKFLOWS = deduplicateAndOrderWorkflows(RAW_WORKFLOWS, DOMAIN_DEFINITIONS);
+function attachTheory(items, theoryMap) {
+  return items.map((item) => {
+    const extra = theoryMap[item.id] || {};
+    return {
+      ...item,
+      deepTheory: extra.theory || (item.theory && !Array.isArray(item.theory) ? item.theory : undefined),
+      enterpriseScenarios: item.enterpriseScenarios || extra.enterpriseScenarios,
+    };
+  });
+}
+
+export const ALL_WORKFLOWS = attachTheory(
+  deduplicateAndOrderWorkflows(RAW_WORKFLOWS, DOMAIN_DEFINITIONS),
+  THEORY_BY_WORKFLOW
+);
 
 export const SAMPLE_SIGNIN_LOGS = [
   {

@@ -23,6 +23,9 @@ export default defineConfig({
               return 'vendor';
             }
           }
+          if (normalized.includes('/src/data/theory/')) {
+            return 'workflow-theory';
+          }
           if (normalized.includes('/src/data/')) {
             const match = normalized.match(/\/src\/data\/(workflows[^/.]+)\.js$/);
             if (match) {

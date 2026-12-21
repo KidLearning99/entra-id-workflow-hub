@@ -177,7 +177,7 @@ export default function PolicyAsCodeTab({ workflow }) {
               {detectedScopes.map((sc) => (
                 <code
                   key={sc}
-                  className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800 font-mono text-[11px]"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800 font-mono text-xs"
                 >
                   {sc}
                 </code>
@@ -241,7 +241,7 @@ export default function PolicyAsCodeTab({ workflow }) {
                 />
                 <span>
                   Include headless Android Teams Rooms group and DRS (
-                  <code className="px-1 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800 font-mono text-[11px]">
+                  <code className="px-1 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800 font-mono text-xs">
                     01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9
                   </code>
                   ) exclusion

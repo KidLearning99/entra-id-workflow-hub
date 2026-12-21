@@ -31,12 +31,28 @@ import {
   Layers,
   Sun,
   Moon,
+  GraduationCap,
+  Building2,
 } from 'lucide-react';
 import { ALL_WORKFLOWS, DOMAIN_DEFINITIONS } from './data/allWorkflows.js';
 import { FormattedText, stripMarkdownMarkers } from './components/FormattedText.jsx';
 import OverviewTab from './components/OverviewTab.jsx';
 import SignInLogAnalyzerTab from './components/SignInLogAnalyzerTab.jsx';
 import PolicyAsCodeTab from './components/PolicyAsCodeTab.jsx';
+import TheoryTab from './components/TheoryTab.jsx';
+import EnterpriseScenariosTab from './components/EnterpriseScenariosTab.jsx';
+import AppToolbar, { TEXT_SIZES } from './components/AppToolbar.jsx';
+import SignInExplorer from './components/SignInExplorer.jsx';
+import PolicySimulator from './components/PolicySimulator.jsx';
+
+const readTextSize = () => {
+  try {
+    const v = window.localStorage.getItem('hub-text-size');
+    return TEXT_SIZES.includes(v) ? v : 'large';
+  } catch {
+    return 'large';
+  }
+};
 
 const DOMAIN_ICONS = {
   ShieldAlert,
@@ -51,6 +67,7 @@ const DOMAIN_ICONS = {
   UserCheck,
   BarChart3,
   FileSearch,
+  GraduationCap,
 };
 
 /**
@@ -145,7 +162,9 @@ function workflowMatchesQuery(w, queryLower) {
     w.theory || []
   )} ${JSON.stringify(w.examples || [])} ${JSON.stringify(w.steps || [])} ${JSON.stringify(
     w.rulesAndNuances || {}
-  )} ${JSON.stringify(w.troubleshootingFixes || [])}`.toLowerCase();
+  )} ${JSON.stringify(w.troubleshootingFixes || [])} ${JSON.stringify(w.deepTheory || {})} ${JSON.stringify(
+    w.enterpriseScenarios || []
+  )}`.toLowerCase();
   return blob.includes(queryLower);
 }
 
@@ -158,7 +177,7 @@ export default function App() {
     }
   });
 
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState('CA-01');
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState('CAB-00');
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedDomains, setCollapsedDomains] = useState({});
@@ -168,6 +187,38 @@ export default function App() {
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
+
+  const [view, setView] = useState(() => {
+    const h = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+    return ['explorer', 'simulator'].includes(h) ? h : 'runbooks';
+  });
+  const [textSize, setTextSize] = useState(readTextSize);
+
+  useEffect(() => {
+    document.documentElement.dataset.textSize = textSize;
+    try {
+      window.localStorage.setItem('hub-text-size', textSize);
+    } catch {
+      // storage can be blocked; the setting still works for this visit
+    }
+  }, [textSize]);
+
+  useEffect(() => {
+    const next = view === 'runbooks' ? '' : `#${view}`;
+    if (window.location.hash !== next) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [view]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.replace('#', '');
+      setView(['explorer', 'simulator'].includes(h) ? h : 'runbooks');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const searchInputRef = useRef(null);
   const mainWorkspaceRef = useRef(null);
@@ -280,6 +331,7 @@ export default function App() {
   // "Escape" -> Close zoom lightbox (or blur search input)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (view !== 'runbooks') return;
       if (e.key === 'Escape') {
         if (lightboxImg) {
           e.preventDefault();
@@ -328,7 +380,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxImg, activeTab, stepCount, sidebarOpen]);
+  }, [lightboxImg, activeTab, stepCount, sidebarOpen, view]);
 
   const resolveAsset = (relPath) => {
     if (!relPath) return '';
@@ -338,6 +390,37 @@ export default function App() {
 
   const DomainHeaderIcon = (currentDomain && DOMAIN_ICONS[currentDomain.icon]) || Layers;
   const metaBadges = [wf?.license, wf?.minRole].filter(Boolean).map((v) => stripMarkdownMarkers(v));
+
+  const toolbarProps = { view, setView, theme, setTheme, textSize, setTextSize };
+  const openGuide = (id) => {
+    if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
+    selectWorkflow(id);
+    setActiveTab(ALL_WORKFLOWS.find((w) => w.id === id)?.deepTheory ? 'theory' : 'overview');
+    setView('runbooks');
+  };
+
+  if (view !== 'runbooks') {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 backdrop-blur px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold">{view === 'explorer' ? 'Sign-in Explorer' : 'Policy Simulator'}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {view === 'explorer'
+                ? 'Watch a Microsoft Entra sign-in happen step by step, and see what each service does.'
+                : 'Pick who, where and what device, and see which Conditional Access policies apply.'}
+            </p>
+          </div>
+          <div className="dark-first">
+            <AppToolbar {...toolbarProps} />
+          </div>
+        </header>
+        <div className="dark-first">
+          {view === 'explorer' ? <SignInExplorer onOpenGuide={openGuide} /> : <PolicySimulator onOpenGuide={openGuide} />}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
@@ -358,7 +441,7 @@ export default function App() {
                 <div className="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">
                   EntraOps Runbooks
                 </div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums truncate">
+                <div className="text-xs text-slate-600 dark:text-slate-400 tabular-nums truncate">
                   {ALL_WORKFLOWS.length} scenarios across {DOMAIN_DEFINITIONS.length} domains
                 </div>
               </div>
@@ -369,7 +452,7 @@ export default function App() {
               onClick={toggleCollapseAllDomains}
               title={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
               aria-label={allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
-              className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer shrink-0"
+              className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white cursor-pointer shrink-0"
             >
               {allCollapsed ? 'Expand' : 'Collapse'}
             </button>
@@ -399,7 +482,7 @@ export default function App() {
             ) : (
               <kbd
                 title='Press "/" to focus search'
-                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400"
+                className="pointer-events-none absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[0.7rem] font-mono text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400"
               >
                 /
               </kbd>
@@ -431,7 +514,7 @@ export default function App() {
 
               return (
                 <div key={tierKey} className="space-y-1">
-                  <div className="px-2 pt-1.5 pb-1 text-[10px] font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-500">
+                  <div className="px-2 pt-1.5 pb-1 text-[0.7rem] font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-500">
                     {tierKey === 'PRIMARY' ? 'Core Domains' : 'Supporting Domains'}
                   </div>
 
@@ -476,7 +559,7 @@ export default function App() {
                             <span className="truncate">{domain.name}</span>
                           </span>
                           <span
-                            className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
+                            className={`shrink-0 px-1.5 py-0.5 rounded text-[0.7rem] font-mono tabular-nums border ${
                               isActiveDomain
                                 ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30'
                                 : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800'
@@ -513,7 +596,7 @@ export default function App() {
                                     <div className="text-xs font-medium truncate">{primaryLabel}</div>
                                     {secondaryLabel && (
                                       <div
-                                        className={`text-[11px] truncate ${
+                                        className={`text-xs truncate ${
                                           selected
                                             ? 'text-blue-700/80 dark:text-slate-400'
                                             : 'text-slate-600 dark:text-slate-400'
@@ -524,7 +607,7 @@ export default function App() {
                                     )}
                                   </div>
                                   <span
-                                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${
+                                    className={`shrink-0 px-1.5 py-0.5 rounded text-[0.7rem] font-mono tabular-nums border ${
                                       selected
                                         ? 'bg-white text-blue-700 border-blue-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30'
                                         : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800'
@@ -550,7 +633,7 @@ export default function App() {
       {/* Main Workspace */}
       <main ref={mainWorkspaceRef} className="flex-1 min-w-0 flex flex-col">
         {/* Top Header */}
-        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 px-5 py-3.5 flex flex-wrap items-start justify-between gap-3">
+        <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 px-5 py-4 flex flex-col-reverse gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <button
               type="button"
@@ -565,10 +648,10 @@ export default function App() {
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30">
+                <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30">
                   {wf.id}
                 </span>
-                <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                <h1 className="text-xl font-semibold leading-snug text-slate-900 dark:text-slate-100">
                   {stripMarkdownMarkers(wf.title)}
                 </h1>
                 {metaBadges.length > 0 && (
@@ -578,14 +661,17 @@ export default function App() {
                 )}
               </div>
               {wf.oneLiner && (
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-4xl">
+                <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-4xl">
                   <FormattedText text={wf.oneLiner} />
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="dark-first">
+              <AppToolbar {...toolbarProps} showTheme={false} />
+            </div>
             <button
               type="button"
               onClick={toggleTheme}
@@ -665,6 +751,7 @@ export default function App() {
               </div>
             </div>
 
+            {!sidebarOpen && (
             <div className="flex flex-wrap items-center gap-1.5">
               {domainScenarios.map((sc) => {
                 const isCurrent = sc.id === wf.id;
@@ -691,7 +778,7 @@ export default function App() {
                     }`}
                   >
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
+                      className={`px-1.5 py-0.2 rounded text-[0.7rem] font-mono tabular-nums ${
                         isCurrent
                           ? 'bg-white text-blue-700 dark:bg-sky-500/15 dark:text-sky-300'
                           : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
@@ -704,6 +791,7 @@ export default function App() {
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -712,12 +800,21 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div role="tablist" aria-label="Runbook sections" className="flex flex-wrap items-center gap-1.5">
               {[
-                { id: 'overview', label: '1. Overview', icon: BookOpenText },
-                { id: 'steps', label: `2. Portal Walkthrough (${stepCount})`, icon: ListOrdered },
-                { id: 'rules', label: '3. Scope & Guardrails', icon: BookOpen },
-                { id: 'logs', label: '4. Troubleshooting & KQL', icon: Wrench },
-                { id: 'deploy', label: '5. Automation & Code', icon: Code2 },
-              ].map((tab) => {
+                { id: 'overview', label: 'Overview', icon: BookOpenText },
+                wf.deepTheory && { id: 'theory', label: 'Theory & Concepts', icon: GraduationCap },
+                { id: 'steps', label: `Portal Walkthrough (${stepCount})`, icon: ListOrdered },
+                (wf.enterpriseScenarios || []).length > 0 && {
+                  id: 'enterprise',
+                  label: `Enterprise Scenarios (${wf.enterpriseScenarios.length})`,
+                  icon: Building2,
+                },
+                { id: 'rules', label: 'Scope & Guardrails', icon: BookOpen },
+                { id: 'logs', label: 'Troubleshooting & KQL', icon: Wrench },
+                { id: 'deploy', label: 'Automation & Code', icon: Code2 },
+              ]
+                .filter(Boolean)
+                .map((tab, tabIdx) => ({ ...tab, label: `${tabIdx + 1}. ${tab.label}` }))
+                .map((tab) => {
                 const TabIcon = tab.icon;
                 const active = activeTab === tab.id;
                 return (
@@ -747,10 +844,10 @@ export default function App() {
             {activeTab === 'steps' && stepCount > 1 && (
               <span className="hidden xl:inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
                 <span>Step navigation:</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[0.7rem] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
                   ←
                 </kbd>
-                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[0.7rem] text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
                   →
                 </kbd>
               </span>
@@ -759,6 +856,18 @@ export default function App() {
 
           {/* TAB 1: OVERVIEW (THEORY & WORKED EXAMPLES) */}
           {activeTab === 'overview' && <OverviewTab key={wf.id} workflow={wf} />}
+
+          {activeTab === 'theory' && wf.deepTheory && (
+            <div className="dark-first">
+              <TheoryTab key={wf.id} workflow={wf} />
+            </div>
+          )}
+
+          {activeTab === 'enterprise' && (wf.enterpriseScenarios || []).length > 0 && (
+            <div className="dark-first">
+              <EnterpriseScenariosTab key={wf.id} workflow={wf} />
+            </div>
+          )}
 
           {/* TAB 2: PORTAL WALKTHROUGH & CONFIGURATION REFERENCE */}
           {activeTab === 'steps' && activeStep && (
@@ -823,7 +932,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(activeStep.copyValue, `step-copy-${activeStep.stepNumber}`)}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer text-[11px]"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer text-xs"
                         title="Copy value"
                         aria-label={`Copy ${activeStep.copyValue}`}
                       >
@@ -881,7 +990,7 @@ export default function App() {
                                 key={sIdx}
                                 type="button"
                                 onClick={() => setActiveShotIdx(sIdx)}
-                                className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer border ${
+                                className={`px-2 py-0.5 rounded text-xs font-medium cursor-pointer border ${
                                   activeShotIdx === sIdx
                                     ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-slate-800 dark:text-white dark:border-slate-700'
                                     : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800 dark:hover:text-slate-200'
@@ -894,7 +1003,7 @@ export default function App() {
                             type="button"
                             onClick={() => setLightboxImg(activeScreenshot)}
                             aria-label="Open screenshot in zoom dialog"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 hover:text-slate-900 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-xs text-slate-700 hover:text-slate-900 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-300 dark:hover:text-white font-medium cursor-pointer"
                           >
                             <ZoomIn className="w-3.5 h-3.5" />
                             <span>Zoom</span>
@@ -993,7 +1102,7 @@ export default function App() {
                               return (
                                 <td
                                   key={cIdx}
-                                  className={`py-2.5 px-3.5 align-top leading-relaxed text-[13px] ${
+                                  className={`py-2.5 px-3.5 align-top leading-relaxed text-sm ${
                                     cIdx === 0
                                       ? 'font-medium text-slate-900 dark:text-slate-100'
                                       : 'text-slate-800 dark:text-slate-300'
@@ -1076,7 +1185,7 @@ export default function App() {
                         className="rounded-md bg-slate-50/70 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${cls}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${cls}`}>
                             {cleanTag}
                           </span>
                           <button

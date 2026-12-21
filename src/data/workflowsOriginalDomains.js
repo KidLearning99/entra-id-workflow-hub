@@ -659,7 +659,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         heading: "Design Guidance: Moving From Hybrid Join to Cloud-Native With Cloud Trust",
-        body: "Treat Entra Connect servers as **Tier-0** assets (identical hardening, PAW access, and isolation as Domain Controllers) and grant the `MSOL_` connector account only least-privilege `Replicating Directory Changes` and `In Filtered Set` permissions—never `Domain Admin`. Enable `BlockSoftMatch` and `BlockCloudObjectTakeoverThroughHardMatch`, keep Entra admins cloud-only, and exclude on-prem Tier-0 OUs from sync. For new Windows 11 Autopilot deployments, choose **Entra Joined + WHfB Cloud Kerberos Trust** instead of Hybrid Entra Join; it delivers full on-premises SMB/Kerberos SSO without VPN-during-OOBE complexity or on-premises PKI maintenance."
+        body: "Treat Entra Connect servers as **Tier-0** assets (identical hardening, PAW access, and isolation as Domain Controllers) and grant the `MSOL_` connector account only least-privilege `Replicating Directory Changes` and `Replicating Directory Changes All` permissions—never `Domain Admin`. Enable `BlockSoftMatch` and `BlockCloudObjectTakeoverThroughHardMatch`, keep Entra admins cloud-only, and exclude on-prem Tier-0 OUs from sync. For new Windows 11 Autopilot deployments, choose **Entra Joined + WHfB Cloud Kerberos Trust** instead of Hybrid Entra Join; it delivers full on-premises SMB/Kerberos SSO without VPN-during-OOBE complexity or on-premises PKI maintenance."
       }
     ],
     examples: [
@@ -758,7 +758,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           tag: 'CONNECTOR LEAST PRIVILEGE',
           color: 'rose',
           item: 'Never Grant Domain Admin to the MSOL_<hex> AD Connector Account',
-          note: 'Grant only `Replicating Directory Changes` (plus `Replicating Directory Changes In Filtered Set` for PHS) and scoped user writeback ACLs. Domain Admin on the `MSOL_` account exposes the entire AD forest if the sync server is compromised.',
+          note: 'Grant only `Replicating Directory Changes` (plus `Replicating Directory Changes All` for PHS) and scoped user writeback ACLs. Domain Admin on the `MSOL_` account exposes the entire AD forest if the sync server is compromised.',
         },
       ],
       nuances: [
@@ -799,7 +799,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         issue: "Entra Connect Health alerts that `Password Hash Sync` has not run recently",
-        cause: "The `MSOL_` AD connector account lost `Replicating Directory Changes` / `In Filtered Set` permissions, or the Entra Connect service stopped.",
+        cause: "The `MSOL_` AD connector account lost `Replicating Directory Changes` / `Replicating Directory Changes All` permissions, or the Entra Connect service stopped.",
         fix: "Verify the `Microsoft Entra ID Sync` service is running and restore least-privilege replication ACLs on the `MSOL_` account.",
         verify: "Run `Get-MgOrganization | Select OnPremisesLastPasswordSyncDateTime` and confirm the timestamp updates within the last 10 minutes.",
       },

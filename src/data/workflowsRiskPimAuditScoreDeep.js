@@ -70,18 +70,18 @@ export const RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS = [
           },
         ],
         clicks: [
-          '**`Real-time` Detections (`< 200ms`):** Evaluated synchronously during token acquisition and immediately enforce **Sign-in risk** Conditional Access policies.',
-          '**`Offline` Detections (`5m – 6h` post-login):** Fired asynchronously (e.g. `Leaked credentials`, `Anomalous token`, `Microsoft Entra threat intelligence`), raising **User risk** and firing **Continuous Access Evaluation (CAE)** to kill active M365 sessions mid-flight.',
+          '**`Real-time` Detections:** Calculated during sign-in, so **Sign-in risk** Conditional Access policies can act before a token is issued. Details take about 5 to 10 minutes to show in the reports.',
+          '**`Offline` Detections (up to 48 hours to appear in reports):** Calculated after sign-in (e.g. `Leaked credentials`, `Anomalous token`, `Microsoft Entra threat intelligence`), raising **User risk** and firing **Continuous Access Evaluation (CAE)** to kill active M365 sessions mid-flight.',
         ],
         fieldTable: {
           title: 'High-Signal Identity Protection Detections & Recommended SOC Confidence',
           headers: ['Risk Detection Name', 'Timing', 'Risk Category', 'True-Positive Fidelity & SOC Meaning'],
           rows: [
-            ['`Attacker in the Middle` / `Token issuer anomaly`', 'Real-Time / Near-RT', 'Sign-in + User', '**CRITICAL:** Reverse-proxy AiTM phishing (Evilginx) or forged SAML assertion'],
-            ['`Anomalous token` / `Unfamiliar token properties`', 'Offline / Near-RT', 'User + Sign-in', '**CRITICAL:** Stolen PRT or session cookie replayed from foreign device/ASN'],
+            ['`Attacker in the Middle` / `Token issuer anomaly`', 'Offline', 'Sign-in + User', '**CRITICAL:** Reverse-proxy AiTM phishing (Evilginx) or forged SAML assertion'],
+            ['`Anomalous token`', 'Real-time or Offline', 'User + Sign-in', '**CRITICAL:** Stolen PRT or session cookie replayed from foreign device/ASN'],
             ['`Leaked credentials`', 'Offline', 'User Risk (`High`)', '**CONFIRMED:** Breach dump matched the user\'s exact UPN + live password hash'],
             ['`Anonymous IP address` (Tor / Consumer VPN)', 'Real-Time', 'Sign-in Risk', '**MEDIUM:** Anonymizing proxy, Tor exit node, or iCloud Private Relay'],
-            ['`Atypical travel`', 'Offline', 'Sign-in Risk', '**LOW-MEDIUM:** Common with split-tunnel VPNs unless paired with anomalous app calls'],
+            ['`Atypical travel`', 'Real-time', 'Sign-in Risk', '**LOW-MEDIUM:** Common with split-tunnel VPNs unless paired with anomalous app calls'],
           ],
         },
       },
@@ -98,13 +98,13 @@ export const RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS = [
         clicks: [
           '**Disable Legacy Standalone Policies:** Turn **Off** the deprecated toggles under `Identity Protection → User risk policy` and `Sign-in risk policy`; manage strictly in Conditional Access.',
           '**Policy A (`Sign-in risk = Medium & High`):** Set `Grant` = `Require authentication strength: Phishing-resistant MFA` (or `Multifactor authentication`) **AND** set `Session → Sign-in frequency` = `Every time` (without `Every time`, an AiTM-stolen token carrying a fresh MFA claim skips re-prompting).',
-          '**Policy B (`User risk = High`):** Set `Grant` = `Require multifactor authentication` **AND** `Require password change` (`Require all the selected controls`).',
+          '**Policy B (`User risk = High`):** Set `Grant` = **Require risk remediation** (Microsoft\'s current recommendation). It handles password and passwordless users, and automatically adds `Require authentication strength` and `Sign-in frequency = Every time`. The older `Require multifactor authentication` **AND** `Require password change` combination still works for password users only. Precedence if a user is in several risk policies: Block, then Require risk remediation, then Require password change. Not supported for guests.',
         ],
       },
       {
         stepNumber: 3,
         title: 'Enable Hybrid AD Password Writeback & On-Prem Reset Risk Clearing',
-        where: 'Identity Protection → Settings → Allow on-premises password reset to remediate user risk',
+        where: 'Identity Protection → Settings → Allow on-premises password change to reset user risk',
         screenshots: [
           {
             src: 'screenshots/idp-remediation-flow.png',
@@ -113,7 +113,7 @@ export const RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS = [
         ],
         clicks: [
           '**Verify SSPR + Writeback:** Confirm `Password reset → Properties → Self service password reset enabled` = `All` and Entra Connect **Password Writeback** + **Password Hash Sync (PHS)** are healthy.',
-          '**Allow On-Premises Reset Clearing:** Check `Allow on-premises password reset to remediate user risk` under `Identity Protection → Settings` so local AD service-desk resets clear cloud `High` User Risk once PHS syncs the new hash.',
+          '**Allow On-Premises Reset Clearing:** Check `Allow on-premises password change to reset user risk` under `Identity Protection → Settings` so local AD service-desk resets clear cloud `High` User Risk once PHS syncs the new hash.',
         ],
       },
     ],
@@ -282,7 +282,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
         ],
         clicks: [
           '**Never Just Reset the Password:** Changing a password alone leaves existing 60-minute access tokens, attacker-enrolled MFA apps, and rogue device **Primary Refresh Tokens (PRTs)** active.',
-          '**Block & Evict Simultaneously:** Flip `Account enabled` = `No`, click `Confirm user compromised`, and click `Revoke sessions` (`Revoke-MgUserSignInSession` updates `SignInSessionsValidFromDateTime` and pushes CAE revocation to Exchange, SharePoint, Teams, and Graph within seconds).',
+          '**Block & Evict Simultaneously:** Flip `Account enabled` = `No`, click `Confirm user compromised`, and click `Revoke sessions` (`Revoke-MgUserSignInSession` updates `SignInSessionsValidFromDateTime` and pushes CAE revocation to Exchange, SharePoint, Teams, and Graph in near real time, though Microsoft documents a delay of a few minutes and up to 15 minutes for some CAE events).',
         ],
       },
       {
@@ -319,7 +319,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       whenToApply: [
         {
           label: 'Every Confirmed AiTM, Device Code, or Session-Cookie Theft Incident',
-          text: 'Execute the Tab 4 one-click containment script immediately upon confirming unauthorized external sign-in activity.',
+          text: 'Execute the one-click containment script in the Automation & Code tab immediately upon confirming unauthorized external sign-in activity.',
         },
       ],
       exclusions: [
@@ -327,7 +327,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           tag: 'NON-CAE 3RD-PARTY SAAS',
           color: 'rose',
           item: 'External SAML/OIDC SaaS Apps Keep Local Cookies Alive After Entra Revocation',
-          note: 'CAE revokes Microsoft 365 & Graph tokens in ~60–180 seconds, but 3rd-party SAML apps (Salesforce, AWS, ServiceNow, Slack) maintain independent local session cookies—revoke the user\'s session inside those SaaS admin consoles too.',
+          note: 'CAE revokes Microsoft 365 & Graph tokens in near real time (Microsoft documents up to 15 minutes), but 3rd-party SAML apps (Salesforce, AWS, ServiceNow, Slack) maintain independent local session cookies—revoke the user\'s session inside those SaaS admin consoles too.',
         },
       ],
       nuances: [
@@ -500,7 +500,7 @@ Write-Host "[!] Contained $CompromisedUpn : Sign-in disabled, Refresh/CAE sessio
       whenToApply: [
         {
           label: '14-Day Report-Only Tuning Window Before Global Sign-In Risk Enforcement',
-          text: 'Run `IDP-01` Sign-In Risk policies in `Report-only` for 14 days and execute the Tab 3 KQL query to discover unmapped regional branch or SASE egress IPs generating false `Atypical travel` spikes.',
+          text: 'Run `IDP-01` Sign-In Risk policies in `Report-only` for 14 days and execute the KQL query in the Troubleshooting & KQL tab to discover unmapped regional branch or SASE egress IPs generating false `Atypical travel` spikes.',
         },
       ],
       exclusions: [
@@ -1452,7 +1452,7 @@ Update-AzOperationalInsightsTable -ResourceGroupName "<RG-SENTINEL>" -WorkspaceN
         clicks: [
           '**Locate Policy Mutation Event:** Open `Monitoring & health → Audit logs` and filter `Service = Conditional Access`, `Activity = Update conditional access policy`.',
           '**Copy Complete Pre-Edit JSON:** Click the event → open the **`Modified Properties`** tab. Entra stores the **100% complete Graph JSON definition** of the prior working policy inside `oldValue`.',
-          '**Patch Policy Back Instantly:** Feed that `oldValue` JSON payload into `Update-MgIdentityConditionalAccessPolicy` (Tab 4 script) to revert a bad production edit in under 60 seconds.',
+          '**Patch Policy Back Instantly:** Feed that `oldValue` JSON payload into `Update-MgIdentityConditionalAccessPolicy` (the script in the Automation & Code tab) to revert a bad production edit in under 60 seconds.',
         ],
       },
       {
@@ -1851,7 +1851,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
         ],
         clicks: [
           '**Query Built-In Daily Snapshots:** Microsoft Graph retains daily score history in `/v1.0/security/secureScores` including per-control `controlScores` arrays.',
-          '**Alert on Negative Point Deltas:** Run the Tab 3/4 PowerShell diff script weekly via Azure Automation Managed Identity—if `Today.CurrentScore < Prior.CurrentScore`, open an automated Jira/ServiceNow drift incident naming the exact regressed control.',
+          '**Alert on Negative Point Deltas:** Run the PowerShell diff script (Troubleshooting & KQL and Automation & Code tabs) weekly via Azure Automation Managed Identity—if `Today.CurrentScore < Prior.CurrentScore`, open an automated Jira/ServiceNow drift incident naming the exact regressed control.',
           '**Pair With GitOps JSON Backups:** Export `ConditionalAccessPolicy` and `AuthorizationPolicy` JSON snapshots into a private Git repo nightly for line-by-line configuration diffing.',
         ],
       },
@@ -1874,7 +1874,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       nuances: [
         {
           title: 'Combine Score Drift Alerts With Export-Entra / Microsoft365DSC',
-          body: '`Get-MgSecuritySecureScore` pinpoints **which control** lost points (e.g. `AdminMFA` dropped `10 → 7`); pairing it with nightly JSON exports (Tab 4 script) or `Microsoft365DSC` reveals the **exact group or user GUID** responsible for the regression.',
+          body: '`Get-MgSecuritySecureScore` pinpoints **which control** lost points (e.g. `AdminMFA` dropped `10 → 7`); pairing it with nightly JSON exports (the script in the Automation & Code tab) or `Microsoft365DSC` reveals the **exact group or user GUID** responsible for the regression.',
         },
       ],
     },

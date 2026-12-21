@@ -165,7 +165,7 @@ export const EXTRA_DEEP_WORKFLOWS = [
       {
         issue: "Cloud Sync `Provision on demand` fails with `DirectoryServicesComException` or `InsufficientAccessRights`",
         cause: "The Cloud Sync `gMSA` lacks `Read` permissions on custom attributes or `Replicating Directory Changes` on the target AD domain root (required if PHS is enabled in Cloud Sync).",
-        fix: "Delegate `Replicating Directory Changes` and `Replicating Directory Changes In Filtered Set` on the domain naming context to `provAgentgMSA$` and restart `Microsoft Azure AD Connect Provisioning Agent`.",
+        fix: "Delegate `Replicating Directory Changes` and `Replicating Directory Changes All` on the domain naming context to `provAgentgMSA$` and restart `Microsoft Azure AD Connect Provisioning Agent`.",
         verify: "Re-run **Provision on demand** for the test user in the Cloud Sync blade and confirm all four steps (`Import`, `Determine if user is in scope`, `Match`, `Provision`) return green checkmarks.",
       },
       {
@@ -298,7 +298,7 @@ Get-MgServicePrincipal -Filter "applicationTemplateId eq '1a4721b3-e57f-4451-ae8
         ],
         clicks: [
           '**Enable PHS even on Federated / PTA tenants:** Check `Password Hash Synchronization` in Entra Connect (or Cloud Sync). PHS runs every 2 minutes independent of the 30-minute directory delta cycle.',
-          '**Verify least-privilege replication ACLs:** Confirm the `MSOL_` (or Cloud Sync `gMSA`) account holds `Replicating Directory Changes` and `Replicating Directory Changes In Filtered Set` on the AD domain root — never `Domain Admins`.',
+          '**Verify least-privilege replication ACLs:** Confirm the `MSOL_` (or Cloud Sync `gMSA`) account holds `Replicating Directory Changes` and `Replicating Directory Changes All` on the AD domain root — never `Domain Admins`.',
           '**Activate Identity Protection Leaked Credentials:** With PHS active, Entra continuously compares salted hashes against Microsoft dark-web breach corpora without ever storing or recovering cleartext passwords or raw MD4/NTLM hashes.',
         ],
         fieldTable: {
@@ -386,7 +386,7 @@ Get-MgServicePrincipal -Filter "applicationTemplateId eq '1a4721b3-e57f-4451-ae8
       },
       {
         issue: "Password Hash Sync stopped updating (`OnPremisesLastPasswordSyncDateTime` > 3 hours stale)",
-        cause: "PHS heartbeat stalled on the Connect server or `MSOL_` lost `Replicating Directory Changes In Filtered Set` after an AD Tier-0 ACL hardening script.",
+        cause: "PHS heartbeat stalled on the Connect server or `MSOL_` lost `Replicating Directory Changes All` after an AD Tier-0 ACL hardening script.",
         fix: "Check Windows `Application` Event Log (`Source: Directory Synchronization`, Event IDs `611`, `656`, `657`), restore `Set-ADSyncPasswordHashSyncPermissions`, and restart `ADSync`.",
         verify: "Run `Get-MgUser -UserId <upn> -Property OnPremisesLastPasswordSyncDateTime` and confirm the timestamp updates within 2 minutes of a test password change, with Event ID `656` logged.",
       },

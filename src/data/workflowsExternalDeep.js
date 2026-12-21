@@ -73,7 +73,7 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
         ],
         clicks: [
           '**Open Collaboration Settings:** Navigate to `External Identities → External collaboration settings`.',
-          '**Select 3rd Radio Option:** Pick `Guest user access is restricted to properties and memberships of their own directory objects (most restrictive)` (`2af84b1e-02c8-42b7-82bc-daa82404023b`).',
+          '**Select 3rd Radio Option:** Pick `Guest user access is restricted to properties and memberships of their own directory objects (most restrictive)` (`2af84b1e-32c8-42b7-82bc-daa82404023b`).',
           '**Close Default Enumeration Leak:** Microsoft\'s middle default (`10dae51f...`) allows any invited vendor to query Graph/PowerShell and dump your full employee org chart, UPNs, and security group names.',
         ],
         fieldTable: {
@@ -82,7 +82,7 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
           rows: [
             ['Same access as members (most inclusive)', '`a0b1b346-4d3e-4e8b-98f8-753987be4970`', '**NEVER USE:** Full member directory read, app enumeration & group creation'],
             ['Limited access (Microsoft Default)', '`10dae51f-b6af-4016-8d66-8c2a99b929b3`', '**HIGH RISK:** Enumerates all employee UPNs, job titles, managers & security groups'],
-            ['Restricted to own directory objects (CIS L1)', '`2af84b1e-02c8-42b7-82bc-daa82404023b`', '**RECOMMENDED:** Reads only their own profile + teammates inside shared M365 Teams'],
+            ['Restricted to own directory objects (CIS L1)', '`2af84b1e-32c8-42b7-82bc-daa82404023b`', '**RECOMMENDED:** Reads only their own profile + teammates inside shared M365 Teams'],
           ],
         },
       },
@@ -198,12 +198,12 @@ export const EXTERNAL_DEEP_WORKFLOWS = [
 | summarize Invites=count() by PartnerDomain, Inviter, Result
 | order by Invites desc`,
     diagnosticPs: `Connect-MgGraph -Scopes "Policy.Read.All" -NoWelcome
-# Audit current Guest Directory Role GUID (Target: 2af84b1e-02c8-42b7-82bc-daa82404023b) & Invite Restriction
+# Audit current Guest Directory Role GUID (Target: 2af84b1e-32c8-42b7-82bc-daa82404023b) & Invite Restriction
 Get-MgPolicyAuthorizationPolicy |
   Select-Object GuestUserRoleId, AllowInvitesFrom, AllowedToSignUpEmailBasedSubscriptions`,
     deployPs: `Connect-MgGraph -Scopes "Policy.ReadWrite.Authorization" -NoWelcome
 # Enforce Most Restrictive Guest Access (2af84b1e...) & Restrict Invitations to Admins + Guest Inviters
-Update-MgPolicyAuthorizationPolicy -GuestUserRoleId "2af84b1e-02c8-42b7-82bc-daa82404023b" -AllowInvitesFrom "adminsAndGuestInviters"`,
+Update-MgPolicyAuthorizationPolicy -GuestUserRoleId "2af84b1e-32c8-42b7-82bc-daa82404023b" -AllowInvitesFrom "adminsAndGuestInviters"`,
   },
 
   {

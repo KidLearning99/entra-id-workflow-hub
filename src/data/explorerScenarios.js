@@ -1,0 +1,307 @@
+// Sign-in Explorer: animated, step-by-step walk-throughs of what happens during a Microsoft Entra sign-in.
+// Plain words for beginners. Each step moves a "packet" between two nodes and adds a row to the sign-in log.
+// Facts checked against Microsoft Learn (Conditional Access overview, ID Protection risk detections,
+// Temporary Access Pass, cross-tenant access trust settings, AADSTS error codes).
+
+export const EXPLORER_NODES = {
+  user: { x: 80, y: 300, label: 'User', sub: 'Person signing in', icon: 'User' },
+  device: { x: 230, y: 300, label: 'Device', sub: 'Laptop or phone', icon: 'Laptop' },
+  network: { x: 370, y: 190, label: 'Network', sub: 'IP and location', icon: 'Globe' },
+  entra: { x: 520, y: 100, label: 'Entra ID', sub: 'Checks who you are', icon: 'KeyRound' },
+  ca: { x: 720, y: 100, label: 'Conditional Access', sub: 'Applies the rules', icon: 'ShieldCheck' },
+  idp: { x: 720, y: 300, label: 'ID Protection', sub: 'Scores the risk', icon: 'Radar' },
+  app: { x: 880, y: 200, label: 'App', sub: 'Outlook, Teams, portal', icon: 'AppWindow' },
+  logs: { x: 520, y: 380, label: 'Sign-in logs', sub: 'What admins read', icon: 'ScrollText' },
+};
+
+export const EXPLORER_SCENARIOS = [
+  {
+    id: 'normal-mfa',
+    title: 'A normal sign-in with MFA',
+    level: 'Start here',
+    summary: 'Alex opens Outlook on a new laptop. The password is right, a rule asks for MFA, Alex approves it on the phone, and Outlook opens.',
+    guide: 'CAB-01',
+    steps: [
+      {
+        from: 'user', to: 'device', label: 'Opens Outlook',
+        title: 'Alex opens Outlook',
+        detail: 'Outlook needs permission to read Alex\'s mailbox. That permission is a token, a small signed pass from Entra ID. Outlook has no token yet, so it starts a sign-in.',
+        log: { event: 'App asks for a token', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'device', to: 'entra', label: 'Username + password',
+        title: 'The sign-in request reaches Entra ID',
+        detail: 'Alex types a username and password. Entra ID checks the password first. This is called the first factor. A correct password alone does not mean access yet.',
+        log: { event: 'Password checked', result: 'Correct', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'idp', label: 'Risk check',
+        title: 'ID Protection scores the sign-in',
+        detail: 'While the sign-in happens, ID Protection compares it with Alex\'s usual pattern: IP address, country, browser and more. This one looks normal, so sign-in risk is None.',
+        log: { event: 'Sign-in risk scored', result: 'None', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'ca', label: 'Who, what, where',
+        title: 'Conditional Access reads the facts',
+        detail: 'Entra ID hands Conditional Access the facts about this sign-in: who (Alex, a member), what (Office 365), from which device and platform (Windows), from where (home internet in Australia), with what app type (a modern app) and the risk level. Every policy that is turned on is checked against these facts.',
+        log: { event: 'Policies evaluated', result: '2 apply', tone: 'info' },
+      },
+      {
+        from: 'ca', to: 'entra', label: 'Grant: require MFA',
+        title: 'A rule says: ask for MFA',
+        detail: 'The policy "Require MFA for all users" applies to Alex. Alex has not done MFA in this session yet, so Conditional Access answers: allow only after MFA. If no policy applied, the password alone would be enough, which is exactly what attackers hope for.',
+        log: { event: 'Require MFA for all users', result: 'MFA needed', tone: 'warn' },
+      },
+      {
+        from: 'entra', to: 'user', label: 'MFA prompt',
+        title: 'Alex approves the prompt on the phone',
+        detail: 'Microsoft Authenticator shows a number on the phone that Alex matches to the screen. Number matching stops people approving prompts they did not start. Alex approves, so the second factor is done.',
+        log: { event: 'MFA by Authenticator push', result: 'Approved', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'app', label: 'Access token',
+        title: 'Entra ID issues the token',
+        detail: 'Entra ID gives Outlook an access token and a refresh token. An access token usually lasts between 60 and 90 minutes. Outlook then uses the refresh token to get new access tokens quietly, so Alex is not asked again every hour.',
+        log: { event: 'Token issued to Outlook', result: 'Success', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'logs', label: 'Written to the log',
+        title: 'Everything is recorded',
+        detail: 'The sign-in log now shows: Status Success, Conditional Access Success, Authentication requirement Multifactor authentication, and the policy that asked for it. Open the Conditional Access tab of the log entry to see every policy and whether it applied.',
+        log: { event: 'Sign-in log entry', result: 'Success', tone: 'ok' },
+      },
+    ],
+  },
+  {
+    id: 'legacy-blocked',
+    title: 'An old app is blocked',
+    level: 'Beginner',
+    summary: 'A script tries to sign in with only a password over an old protocol. Old protocols cannot do MFA, so a rule blocks them completely.',
+    guide: 'CAB-06',
+    steps: [
+      {
+        from: 'user', to: 'device', label: 'Password only',
+        title: 'An old app sends a password',
+        detail: 'Older protocols such as IMAP, POP and SMTP with basic authentication only send a username and password. They have no screen for an MFA prompt. Attackers love them for password spraying, which means trying one common password against many accounts.',
+        log: { event: 'Legacy client connects', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'device', to: 'entra', label: 'Basic auth',
+        title: 'Entra ID sees the client type',
+        detail: 'Entra ID records the client app type as Other clients (or Exchange ActiveSync). Conditional Access calls these legacy authentication clients.',
+        log: { event: 'Client app: Other clients', result: 'Legacy', tone: 'warn' },
+      },
+      {
+        from: 'entra', to: 'ca', label: 'Evaluate',
+        title: 'Conditional Access checks the rules',
+        detail: 'The policy "Block legacy authentication" targets All users and the client apps Exchange ActiveSync and Other clients. This sign-in matches.',
+        log: { event: 'Block legacy authentication', result: 'Applies', tone: 'warn' },
+      },
+      {
+        from: 'ca', to: 'entra', label: 'Block',
+        title: 'Block always wins',
+        detail: 'When any policy that applies says Block, access is denied. It does not matter what other policies allow. Even the correct password gets nothing.',
+        log: { event: 'Grant control: Block', result: 'Blocked', tone: 'bad' },
+      },
+      {
+        from: 'entra', to: 'device', label: 'Error 53003',
+        title: 'The app gets an error',
+        detail: 'The app receives error AADSTS53003, which means access was blocked by Conditional Access. In the sign-in log, look for Failure with Conditional Access: Failure.',
+        log: { event: 'AADSTS53003 returned', result: 'Denied', tone: 'bad' },
+      },
+      {
+        from: 'entra', to: 'logs', label: 'Logged',
+        title: 'What to check in the log',
+        detail: 'Before you turn this policy on, filter the sign-in logs by Client app for a few weeks in Report-only mode. Anything still using legacy authentication, like an old copier, needs fixing first.',
+        log: { event: 'Sign-in log entry', result: 'Failure', tone: 'bad' },
+      },
+    ],
+  },
+  {
+    id: 'compliant-device',
+    title: 'A managed laptop passes quietly',
+    level: 'Beginner',
+    summary: 'Priya signs in on a work laptop that Intune marks as compliant. The device itself satisfies the rule, so the sign-in feels seamless.',
+    guide: 'CAB-08',
+    steps: [
+      {
+        from: 'user', to: 'device', label: 'Opens Teams',
+        title: 'Priya opens Teams on a work laptop',
+        detail: 'The laptop is joined to Entra ID and enrolled in Intune. When Priya signed in to Windows, the laptop got a Primary Refresh Token (PRT), a long-lived sign-in pass tied to this device.',
+        log: { event: 'App asks for a token', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'device', to: 'entra', label: 'PRT + device ID',
+        title: 'The device proves who it is',
+        detail: 'Windows sends the PRT, which carries the device ID. Priya is not asked for a password because the PRT already proves who she is on this device.',
+        log: { event: 'Signed in with PRT', result: 'Correct', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'ca', label: 'Device: compliant',
+        title: 'Conditional Access reads the device state',
+        detail: 'Intune checks the laptop against the compliance policy (BitLocker on, up to date, antivirus running) and tells Entra ID the result. Here it says Compliant.',
+        log: { event: 'Device compliance', result: 'Compliant', tone: 'ok' },
+      },
+      {
+        from: 'ca', to: 'entra', label: 'Grant met',
+        title: 'The rule is already satisfied',
+        detail: 'The policy "Require a compliant or hybrid joined device, or MFA" accepts any one of those. The compliant device is enough, so no extra prompt is needed. This is why device-based rules feel smoother for staff than asking for MFA every time.',
+        log: { event: 'Compliant or hybrid or MFA', result: 'Met by device', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'app', label: 'Access token',
+        title: 'Teams opens',
+        detail: 'Entra ID issues the token. If Priya tried the same thing from a personal laptop, the device would not be compliant, so the same rule would ask for MFA instead.',
+        log: { event: 'Token issued to Teams', result: 'Success', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'logs', label: 'Logged',
+        title: 'What the log shows',
+        detail: 'In the log entry, the Device info tab shows Compliant: Yes and Managed: Yes. If a user is unexpectedly blocked, this tab is the first place to look.',
+        log: { event: 'Sign-in log entry', result: 'Success', tone: 'ok' },
+      },
+    ],
+  },
+  {
+    id: 'risky-signin',
+    title: 'Stolen password from overseas',
+    level: 'Intermediate',
+    summary: 'An attacker has Jordan\'s password and signs in through an anonymous VPN. ID Protection flags the risk, a rule asks for MFA, and Jordan denies the prompt.',
+    guide: 'CAB-12',
+    related: 'IDP-04',
+    steps: [
+      {
+        from: 'user', to: 'network', label: 'Stolen password',
+        title: 'Someone else types Jordan\'s password',
+        detail: 'The attacker got the password from a phishing page. They connect through an anonymous VPN so their real location is hidden.',
+        log: { event: 'Sign-in attempt', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'network', to: 'entra', label: 'Password',
+        title: 'The password is correct',
+        detail: 'Entra ID checks the password and it matches. This is the important lesson: a correct password does not prove it is the real person.',
+        log: { event: 'Password checked', result: 'Correct', tone: 'warn' },
+      },
+      {
+        from: 'entra', to: 'idp', label: 'Risk check',
+        title: 'ID Protection spots two warning signs',
+        detail: 'Two real-time detections fire: Anonymous IP address (the VPN) and Unfamiliar sign-in properties (new country, new browser). Real-time detections affect this sign-in straight away. Sign-in risk is set to Medium.',
+        log: { event: 'Sign-in risk scored', result: 'Medium', tone: 'warn' },
+      },
+      {
+        from: 'idp', to: 'ca', label: 'Risk: medium',
+        title: 'A risk-based rule applies',
+        detail: 'The policy "Require MFA for risky sign-ins" targets sign-in risk Medium and High. It applies, so Conditional Access asks for MFA. (A second rule that blocks countries you never work from would stop it here too.)',
+        log: { event: 'Require MFA for risky sign-ins', result: 'MFA needed', tone: 'warn' },
+      },
+      {
+        from: 'entra', to: 'user', label: 'MFA prompt',
+        title: 'The prompt goes to Jordan\'s real phone',
+        detail: 'Jordan is at work and did not sign in. Jordan taps "No, it\'s not me". If Report suspicious activity is turned on, this also raises Jordan\'s user risk to High.',
+        log: { event: 'MFA by Authenticator push', result: 'Denied', tone: 'bad' },
+      },
+      {
+        from: 'entra', to: 'network', label: 'Sign-in fails',
+        title: 'The attacker is stopped',
+        detail: 'MFA was not completed, so no token is issued. But the password is still known to the attacker, so the job is not finished.',
+        log: { event: 'MFA not completed', result: 'Failure', tone: 'bad' },
+      },
+      {
+        from: 'idp', to: 'logs', label: 'Risky sign-in',
+        title: 'The admin investigates',
+        detail: 'The admin opens Risky sign-ins, checks the IP owner, location and device, and talks to Jordan. Jordan confirms it was not them, so the admin chooses Confirm compromised, resets the password and revokes sessions. The IDP-04 runbook walks through this check step by step.',
+        log: { event: 'Admin: Confirm compromised', result: 'Remediated', tone: 'ok' },
+      },
+    ],
+  },
+  {
+    id: 'guest-mfa-trust',
+    title: 'A guest from a partner company',
+    level: 'Intermediate',
+    summary: 'Sam works for a partner company and opens a shared Teams channel in your tenant. Your rule asks guests for MFA, and your trust settings accept the MFA Sam already did at home.',
+    guide: 'CAB-07',
+    steps: [
+      {
+        from: 'user', to: 'device', label: 'Opens shared link',
+        title: 'Sam opens a link to your SharePoint',
+        detail: 'Sam is a guest (B2B collaboration user) in your tenant. Sam\'s real account lives in the partner\'s own tenant, called the home tenant.',
+        log: { event: 'Guest sign-in started', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'device', to: 'entra', label: 'Home tenant sign-in',
+        title: 'Sam signs in at the home tenant',
+        detail: 'Sam is sent to the partner\'s own Entra ID to type the password and do MFA there. The partner\'s own Conditional Access rules run at this point too.',
+        log: { event: 'Home tenant MFA', result: 'Completed', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'ca', label: 'Guest + MFA claim',
+        title: 'Your rules run for the guest',
+        detail: 'Back in your tenant, the policy "Require MFA for guest access" applies because Sam is a guest. The sign-in carries a claim saying MFA was already done at home.',
+        log: { event: 'Require MFA for guest access', result: 'Applies', tone: 'warn' },
+      },
+      {
+        from: 'ca', to: 'entra', label: 'Trust MFA: on',
+        title: 'Cross-tenant trust accepts the home MFA',
+        detail: 'In Cross-tenant access settings, Inbound, Trust settings, "Trust multifactor authentication from Microsoft Entra tenants" is ticked. So your tenant accepts Sam\'s home MFA. Without trust, Sam would have to register a second MFA method just for your tenant, which annoys guests.',
+        log: { event: 'Inbound trust: MFA', result: 'Accepted', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'app', label: 'Access token',
+        title: 'Sam reaches the file',
+        detail: 'Entra ID issues the token for SharePoint. What Sam can open is still decided by SharePoint permissions, not by Conditional Access.',
+        log: { event: 'Token issued to SharePoint', result: 'Success', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'logs', label: 'Logged',
+        title: 'What the log shows',
+        detail: 'Filter the sign-in logs by User type: Guest and Cross tenant access type: B2B collaboration. The Authentication details tab shows the MFA was satisfied by a claim from the home tenant.',
+        log: { event: 'Sign-in log entry', result: 'Success', tone: 'ok' },
+      },
+    ],
+  },
+  {
+    id: 'tap-registration',
+    title: 'A new starter sets up MFA from home',
+    level: 'Intermediate',
+    summary: 'Chris starts on Monday and works from home. Registering MFA from outside the office needs strong proof, so the service desk gives Chris a Temporary Access Pass.',
+    guide: 'CAB-05',
+    steps: [
+      {
+        from: 'user', to: 'device', label: 'Opens My Security Info',
+        title: 'Chris tries to register Authenticator',
+        detail: 'On day one Chris has no MFA method yet. Chris goes to the My Security Info page to add Microsoft Authenticator.',
+        log: { event: 'Register security info', result: 'Started', tone: 'info' },
+      },
+      {
+        from: 'device', to: 'entra', label: 'User action',
+        title: 'This is a user action, not an app',
+        detail: 'Registering MFA methods is a Conditional Access user action called Register security information. Policies aimed at All resources do not cover it, which is why it needs its own rule.',
+        log: { event: 'User action: register security info', result: 'Detected', tone: 'info' },
+      },
+      {
+        from: 'entra', to: 'ca', label: 'Location: home',
+        title: 'The rule checks the location',
+        detail: 'The policy "Securing security info registration" says: from a trusted office network it is fine, from anywhere else you must prove who you are strongly. Chris is at home, so strong proof is needed. Otherwise an attacker with a stolen password could register their own phone.',
+        log: { event: 'Securing security info registration', result: 'MFA needed', tone: 'warn' },
+      },
+      {
+        from: 'entra', to: 'user', label: 'Enter TAP',
+        title: 'Chris uses a Temporary Access Pass',
+        detail: 'The service desk checked Chris\'s identity on a video call and created a Temporary Access Pass (TAP), a time-limited passcode. A TAP counts as strong authentication, so it satisfies the rule. Guests cannot use a TAP, which is why guests are excluded from this policy.',
+        log: { event: 'Temporary Access Pass', result: 'Accepted', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'app', label: 'Registration allowed',
+        title: 'Chris adds Authenticator or a passkey',
+        detail: 'Chris registers Microsoft Authenticator. A TAP can also set up passwordless methods such as a passkey. When the TAP expires, Chris uses the new method from then on.',
+        log: { event: 'Method registered', result: 'Success', tone: 'ok' },
+      },
+      {
+        from: 'entra', to: 'logs', label: 'Audit log',
+        title: 'Where to check',
+        detail: 'Registration events appear in the Audit logs under the service Authentication Methods, and the sign-in shows Temporary Access Pass as the method in Authentication details.',
+        log: { event: 'Audit: method registered', result: 'Recorded', tone: 'ok' },
+      },
+    ],
+  },
+];

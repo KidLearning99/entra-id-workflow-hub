@@ -591,7 +591,7 @@ Get-MgUser -All -Property Id,UserPrincipalName,LicenseAssignmentStates | ForEach
       {
         issue: 'Group creation fails with `Directory_QuotaExceeded` when `isAssignableToRole = true` is checked',
         cause: 'Tenant hit the hard **500 Role-Assignable Groups** ceiling.',
-        fix: 'Run the Tab 3 PowerShell quota audit to find unused/0-member Role-Assignable groups and replace non-Tier-0 Azure RBAC groups with standard PIM-managed Security Groups.',
+        fix: 'Run the PowerShell quota audit in the Troubleshooting & KQL tab to find unused/0-member Role-Assignable groups and replace non-Tier-0 Azure RBAC groups with standard PIM-managed Security Groups.',
         verify: "Run `(Get-MgGroup -Filter \"isAssignableToRole eq true\" -All).Count` plus soft-deleted role-assignable groups and confirm total is below 500, then retry group creation.",
       },
       {
@@ -730,7 +730,7 @@ New-MgGroup -BodyParameter @{
         ],
         clicks: [
           '**Lock Portal Security Group Creation:** Open `Groups → Settings → General` and set `Self-service group management → Restrict user ability to access groups features in My Groups` / `Users can create security groups` = `No`.',
-          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups. Configure the `Group.Unified` directory setting via Graph PowerShell (Tab 4 script) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
+          '**Lock Teams / Planner / SharePoint M365 Group Creation:** Portal toggles alone do **not** stop Teams/Planner from creating M365 Groups. Configure the `Group.Unified` directory setting via Graph PowerShell (the script in the Automation & Code tab) setting `EnableGroupCreation = false` and delegating creation strictly to `GroupCreationAllowedGroupId` (`SG-Allowed-TeamsCreators`).',
         ],
       },
       {
@@ -810,7 +810,7 @@ New-MgGroup -BodyParameter @{
       {
         issue: 'Disabled `Users can create Microsoft 365 groups` in Entra portal, yet employees can STILL create Teams in Microsoft Teams.',
         cause: 'The Entra portal checkbox only restricts creation inside the Azure/Entra admin portal (`EnableMSStandarditled`); Microsoft Teams, Planner, and SharePoint check the Graph **`Group.Unified`** directory setting (`EnableGroupCreation`).',
-        fix: 'Run the Tab 4 `Group.Unified` Graph PowerShell script setting `EnableGroupCreation = "false"` and `GroupCreationAllowedGroupId`.',
+        fix: 'Run the `Group.Unified` Graph PowerShell script in the Automation & Code tab setting `EnableGroupCreation = "false"` and `GroupCreationAllowedGroupId`.',
         verify: "Run `Get-MgBetaDirectorySetting | Where-Object {$_.DisplayName -eq \"Group.Unified\"} | Select-Object -ExpandProperty Values` and confirm `EnableGroupCreation` is `false`, then test with a non-exempt user in Teams.",
       },
       {
