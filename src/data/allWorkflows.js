@@ -5,6 +5,10 @@ import { GROUPS_AND_DEVICES_DEEP_WORKFLOWS } from './workflowsGroupsAndDevicesDe
 import { RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS } from './workflowsRiskPimAuditScoreDeep.js';
 import { ORIGINAL_SUGGESTED_WORKFLOWS } from './workflowsOriginalDomains.js';
 import { EXTRA_DEEP_WORKFLOWS } from './workflowsHybridGovAuthDeep.js';
+import { EXPANSION_SECURITY_WORKFLOWS } from './workflowsExpansionSecurity.js';
+import { EXPANSION_IDENTITY_WORKFLOWS } from './workflowsExpansionIdentity.js';
+import { EXPANSION_GOVERNANCE_WORKFLOWS } from './workflowsExpansionGovernance.js';
+import { ADOBE_SCIM_WORKFLOWS } from './workflowsAdobeScim.js';
 import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
 import { CA_BEGINNER_WORKFLOWS } from './workflowsCaBeginner.js';
 import { THEORY_BY_WORKFLOW } from './theory/index.js';
@@ -38,6 +42,10 @@ export const RAW_WORKFLOWS = [
   ...RISK_PIM_AUDIT_SCORE_DEEP_WORKFLOWS,
   ...ORIGINAL_SUGGESTED_WORKFLOWS,
   ...EXTRA_DEEP_WORKFLOWS,
+  ...EXPANSION_SECURITY_WORKFLOWS,
+  ...EXPANSION_IDENTITY_WORKFLOWS,
+  ...EXPANSION_GOVERNANCE_WORKFLOWS,
+  ...ADOBE_SCIM_WORKFLOWS,
   ...RISK_TRIAGE_WORKFLOWS,
   ...CA_BEGINNER_WORKFLOWS,
 ];
@@ -62,11 +70,10 @@ function deduplicateAndOrderWorkflows(items, domains) {
 
 function attachTheory(items, theoryMap) {
   return items.map((item) => {
-    const extra = theoryMap[item.id];
-    if (!extra) return item;
+    const extra = theoryMap[item.id] || {};
     return {
       ...item,
-      theory: item.theory || extra.theory,
+      deepTheory: extra.theory || (item.theory && !Array.isArray(item.theory) ? item.theory : undefined),
       enterpriseScenarios: item.enterpriseScenarios || extra.enterpriseScenarios,
     };
   });

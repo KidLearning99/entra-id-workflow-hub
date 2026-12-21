@@ -158,7 +158,7 @@ export const THEORY_PIM_AUDIT_SCORE = {
           ],
           pilot: 'Two weeks with the Identity team only (6 engineers) on Privileged Role Administrator and Conditional Access Administrator. Evidence collected: number of activations per engineer per day, median time from request to usable role, number of failed `c1` step-ups and why, approval turnaround, and any task that needed more than the configured window. Adjust durations before widening.',
           rollout: [
-            'Phase 1 (week 1): inventory with the Tab 6 script, classify every role into Tier 0 / Tier 1 / Tier 2, and agree eligibility per engineer with team leads (remove, do not convert, access nobody can justify).',
+            'Phase 1 (week 1): inventory with the script in the Automation & Code tab, classify every role into Tier 0 / Tier 1 / Tier 2, and agree eligibility per engineer with team leads (remove, do not convert, access nobody can justify).',
             'Phase 2 (week 2): configure role settings for all tiers (durations, `c1`, justification, ticket, approval for Global Administrator and Privileged Role Administrator) and add a second CA policy that targets the Tier 0 directory roles to protect post-activation sessions.',
             'Phase 3 (weeks 3 to 4): pilot with the Identity team.',
             'Phase 4 (weeks 5 to 6): add eligible assignments for all other admins first, confirm each one activates successfully once, then remove their active assignments. Never remove before a successful test activation.',

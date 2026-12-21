@@ -1,4 +1,4 @@
-// Theory & Concepts (Tab 1) and Enterprise Scenarios (Tab 3) content, keyed by runbook id.
+// Theory & Concepts and Enterprise Scenarios tabs content, keyed by runbook id.
 // Each module exports a plain object: { 'IDP-01': { theory: {...}, enterpriseScenarios: [...] }, ... }
 // See README.md ("Theory & Enterprise Scenario Schema") for the field reference.
 import { THEORY_CONDITIONAL_ACCESS } from './theoryConditionalAccess.js';

@@ -3,7 +3,7 @@ import { BookMarked, Radar, ScrollText, ExternalLink, TriangleAlert, Copy, Check
 import { FormattedText, stripMarkdownMarkers } from './FormattedText.jsx';
 
 function theoryToMarkdown(workflow) {
-  const t = workflow.theory || {};
+  const t = workflow.deepTheory || {};
   const out = [`# ${workflow.id}: ${stripMarkdownMarkers(workflow.title)} (Theory)`, ''];
   if (t.summary) out.push(stripMarkdownMarkers(t.summary), '');
   for (const c of t.concepts || []) {
@@ -37,7 +37,7 @@ function theoryToMarkdown(workflow) {
 }
 
 export default function TheoryTab({ workflow }) {
-  const t = workflow.theory;
+  const t = workflow.deepTheory;
   const [copied, setCopied] = useState(false);
 
   if (!t) {

@@ -9,7 +9,7 @@ export const VIEWS = [
 
 export const TEXT_SIZES = ['normal', 'large', 'larger'];
 
-export default function AppToolbar({ view, setView, theme, setTheme, textSize, setTextSize, compact = false }) {
+export default function AppToolbar({ view, setView, theme, setTheme, textSize, setTextSize, compact = false, showTheme = true }) {
   const sizeIdx = Math.max(0, TEXT_SIZES.indexOf(textSize));
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -57,6 +57,7 @@ export default function AppToolbar({ view, setView, theme, setTheme, textSize, s
         </button>
       </div>
 
+      {showTheme && (
       <button
         type="button"
         onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
@@ -67,6 +68,7 @@ export default function AppToolbar({ view, setView, theme, setTheme, textSize, s
         {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
         <span className={compact ? 'hidden xl:inline' : ''}>{theme === 'light' ? 'Dark' : 'Light'}</span>
       </button>
+      )}
     </div>
   );
 }

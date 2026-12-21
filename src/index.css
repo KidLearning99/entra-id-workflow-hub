@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+
+  .dark {
+    color-scheme: dark;
   }
 
   code,
@@ -14,6 +20,11 @@
   }
 
   :focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
     outline: 2px solid #38bdf8;
     outline-offset: 2px;
   }
@@ -24,15 +35,28 @@
   }
 
   ::-webkit-scrollbar-track {
-    background: #090d16;
+    background: #f1f5f9;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: #cbd5e1;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .dark ::-webkit-scrollbar-track {
+    background: #090d16;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 9999px;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
     background: #334155;
   }
 }
@@ -45,8 +69,9 @@ html[data-text-size='larger'] { font-size: 125%; }
 body { line-height: 1.6; }
 
 /* Light mode: swap the slate scale and darken accent text so it reads on white. */
-html.light {
-  color-scheme: light;
+/* Light mode for the dark-first components (Theory, Scenarios, Explorer, Simulator, toolbar):
+   swap the slate scale and darken accent text inside .dark-first when the page is not in dark mode. */
+html:not(.dark) .dark-first {
   --color-slate-950: #f6f8fb;
   --color-slate-900: #ffffff;
   --color-slate-800: #e3e8ef;
@@ -88,7 +113,12 @@ html.light {
   --color-yellow-300: #a16207;
   --color-lime-300: #4d7c0f;
 }
-html.light ::-webkit-scrollbar-track { background: #eef2f7; }
-html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
-html.light ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-html.light :focus-visible { outline-color: #0369a1; }
+
+/* Inline code chips use the site's own light colours, so undo the swap for them. */
+html:not(.dark) .dark-first .undo-swap {
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}

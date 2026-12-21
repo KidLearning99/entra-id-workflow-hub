@@ -163,7 +163,7 @@ export const THEORY_RISKY_USERS = {
           },
           {
             question: 'Who owns the IP (ASN), and has the tenant seen it before?',
-            check: 'Sign-in log `Autonomous system number`. Run the "is the IP hitting other users" query in Tab 5.',
+            check: 'Sign-in log `Autonomous system number`. Run the "is the IP hitting other users" query in the Troubleshooting & KQL tab.',
             interpretation: 'A hotel or mobile carrier ASN in the travel city fits the story. A cloud hosting ASN (VPS provider) does not fit a travelling executive using a laptop or phone. Many users from the same unknown IP suggests a campaign or a password spray.',
           },
           {
@@ -178,7 +178,7 @@ export const THEORY_RISKY_USERS = {
           },
           {
             question: 'Is the same session or token used from two places?',
-            check: 'Session ID query in Tab 5, plus non-interactive sign-ins from the suspect IP.',
+            check: 'Session ID query in the Troubleshooting & KQL tab, plus non-interactive sign-ins from the suspect IP.',
             interpretation: 'Same session ID from the hotel ASN and a hosting ASN within minutes is token replay. True positive.',
           },
           {
@@ -236,7 +236,7 @@ export const THEORY_RISKY_USERS = {
           pilot: 'Two weeks with two senior analysts following the investigation walk on every alert while the rest of the SOC works as before. Measure time to verdict, verdict distribution, and how many false positives trace back to a small set of IPs. Use the findings to tune named locations before the full rollout.',
           rollout: [
             'Week 1: publish the verdict rules (this runbook\'s decision matrix) and the evidence checklist as the SOC standard.',
-            'Week 2: add the Tab 5 KQL as saved queries or a workbook; require the baseline comparison output in every ticket.',
+            'Week 2: add the Troubleshooting & KQL tab KQL as saved queries or a workbook; require the baseline comparison output in every ticket.',
             'Week 3: fix the top false-positive sources found in the pilot (named locations, traveller list).',
             'Week 4: enforce the rule that Confirm user safe and bulk actions need SOC lead approval.',
             'Ongoing: weekly review of verdicts that were later contradicted by offline detections.',

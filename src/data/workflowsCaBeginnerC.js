@@ -283,7 +283,7 @@ const CAB_15 = makeBeginnerPolicy({
   when: [{ label: 'Every tenant', text: 'A device added by an attacker gives them long-lived access. This makes adding a device require MFA.' }],
   nuances: [
     { title: 'Conditions are limited for this action', body: 'Microsoft says Client apps, Filters for devices and Device state are not available with this user action.' },
-    { title: 'Monitor for registrations without MFA', body: 'Microsoft suggests alerting on sign-ins to the Device Registration Service that did not use MFA (query in Tab 5).' },
+    { title: 'Monitor for registrations without MFA', body: 'Microsoft suggests alerting on sign-ins to the Device Registration Service that did not use MFA (query in the Troubleshooting & KQL tab).' },
   ],
   fixes: [{ issue: 'Device joins happen without MFA even with the policy on', cause: 'The tenant-wide device setting "Require MFA to register or join" is still Yes.', fix: 'Set it to No as Microsoft requires, and let this policy do the job.' }],
   kql: `// Devices registered or joined WITHOUT MFA (from Microsoft's security operations guide)
@@ -321,7 +321,7 @@ SigninLogs
     pilot: 'Report-only for a week; test one Autopilot device and one phone.',
     phases: ['Create in report-only.', 'Change the device setting.', 'Test enrolment flows.', 'Switch on.'],
     risks: [{ risk: 'Device enrolment flows break.', mitigation: 'Test Autopilot and phone enrolment before go-live.' }],
-    success: ['No registrations without MFA (query in Tab 5).', 'Enrolment still works.', 'No repeat incident.'],
+    success: ['No registrations without MFA (query in the Troubleshooting & KQL tab).', 'Enrolment still works.', 'No repeat incident.'],
   },
   trouble: {
     title: 'An Autopilot PC fails during setup',

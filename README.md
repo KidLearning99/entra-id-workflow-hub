@@ -15,7 +15,7 @@ npm run preview   # Preview ./dist locally on http://localhost:3178
 
 Keyboard shortcuts in the UI:
 - `/` — Focus the sidebar search filter
-- `←` / `→` — Navigate walkthrough steps on Tab 1
+- `←` / `→` — Navigate walkthrough steps on the Portal Walkthrough tab
 - `Esc` — Close the screenshot zoom dialog or blur search
 
 ## Adding Scenarios & Screenshots
@@ -74,14 +74,25 @@ Keyboard shortcuts in the UI:
 
 ## Runbook Tabs
 
-1. **Theory & Concepts**: how the feature works, key concepts, licensing and roles, where the evidence lives (logs and signals), common misconceptions, Microsoft Learn references.
-2. **Portal Walkthrough**: the click-by-click steps.
-3. **Enterprise Scenarios**: carefully planned real-world scenarios with scope, stakeholders, prerequisites, pilot, rollout, rollback, monitoring, risks, investigation walks and decision matrices.
-4. **Scope & Guardrails**, 5. **Troubleshooting & KQL**, 6. **Automation & Code**.
+Tabs are numbered in order and only shown when the runbook has content for them:
+
+1. **Overview**: architecture, theory and worked examples (`theory` array and `examples`).
+2. **Theory & Concepts**: how the feature works, key concepts, licensing and roles, where the evidence lives, common misconceptions, Microsoft Learn references (`deepTheory`, from `src/data/theory/`).
+3. **Portal Walkthrough**: the click-by-click steps.
+4. **Enterprise Scenarios**: planned real-world scenarios with scope, stakeholders, prerequisites, pilot, rollout, rollback, monitoring, risks, investigation walks and decision matrices.
+5. **Scope & Guardrails**, 6. **Troubleshooting & KQL**, 7. **Automation & Code**.
+
+Content refers to tabs by name, not number, so adding a tab never breaks a reference.
+
+## Interactive Views
+
+- **Sign-in Explorer** (`#explorer`): animated, step-by-step sign-in stories (`src/data/explorerScenarios.js`).
+- **Policy Simulator** (`#simulator`): pick the sign-in facts, toggle the beginner policies and see the result (`src/data/simulatorPolicies.js`).
+- Light/dark theme and three text sizes, saved in the browser.
 
 ## Theory & Enterprise Scenario Schema
 
-Theory and enterprise scenarios live in `src/data/theory/*.js`, keyed by runbook id, and are merged onto each runbook in `allWorkflows.js`. Each module exports one object:
+Theory and enterprise scenarios live in `src/data/theory/*.js`, keyed by runbook id, and are merged onto each runbook in `allWorkflows.js` (the theory object becomes `deepTheory`, so it never clashes with the Overview tab's `theory` array). Each module exports one object:
 
 ```js
 export const THEORY_EXAMPLE = {
@@ -144,7 +155,7 @@ export const THEORY_EXAMPLE = {
 .\scripts\Get-EntraDeviceCodeSignIns.ps1 -DaysBack 30 -Mode DRSOnly
 ```
 
-The exported JSON file in `.\Entra-DeviceCode-Audit\` can be loaded directly into the client-side **Load Sign-In JSON** analyzer on `CA-01` (Tab 5) — log files are parsed locally in the browser and are never uploaded to a server.
+The exported JSON file in `.\Entra-DeviceCode-Audit\` can be loaded directly into the client-side **Load Sign-In JSON** analyzer on `CA-01` (Troubleshooting & KQL tab) — log files are parsed locally in the browser and are never uploaded to a server.
 
 ## Deployment (`deploy-cloudflare.ps1`)
 
