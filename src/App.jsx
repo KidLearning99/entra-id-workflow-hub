@@ -41,6 +41,7 @@ import SignInLogAnalyzerTab from './components/SignInLogAnalyzerTab.jsx';
 import PolicyAsCodeTab from './components/PolicyAsCodeTab.jsx';
 import TheoryTab from './components/TheoryTab.jsx';
 import EnterpriseScenariosTab from './components/EnterpriseScenariosTab.jsx';
+import ScenarioLibrary from './components/ScenarioLibrary.jsx';
 import AppToolbar, { TEXT_SIZES } from './components/AppToolbar.jsx';
 import SignInExplorer from './components/SignInExplorer.jsx';
 import PolicySimulator from './components/PolicySimulator.jsx';
@@ -190,11 +191,12 @@ export default function App() {
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxImg, setLightboxImg] = useState(null);
+  const [scenarioFocus, setScenarioFocus] = useState({ id: null, index: 0, n: 0 });
   const [copiedKey, setCopiedKey] = useState('');
 
   const [view, setView] = useState(() => {
     const h = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
-    return ['explorer', 'simulator'].includes(h) ? h : 'runbooks';
+    return ['explorer', 'simulator', 'scenarios'].includes(h) ? h : 'runbooks';
   });
   const [textSize, setTextSize] = useState(readTextSize);
 
@@ -218,7 +220,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace('#', '');
-      setView(['explorer', 'simulator'].includes(h) ? h : 'runbooks');
+      setView(['explorer', 'simulator', 'scenarios'].includes(h) ? h : 'runbooks');
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -283,6 +285,7 @@ export default function App() {
   }, [selectedWorkflowId, currentStepIdx, activeTab]);
 
   const selectWorkflow = (id) => {
+    setScenarioFocus((f) => ({ ...f, id: null, index: 0 }));
     setSelectedWorkflowId(id);
     setActiveTab(firstTabFor(ALL_WORKFLOWS.find((w) => w.id === id)));
     setCurrentStepIdx(0);
@@ -404,24 +407,36 @@ export default function App() {
     setView('runbooks');
   };
 
+  const openScenario = (id, index) => {
+    if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
+    selectWorkflow(id);
+    setActiveTab('enterprise');
+    setScenarioFocus((f) => ({ id, index, n: f.n + 1 }));
+    setView('runbooks');
+  };
+
+  const VIEW_HEADINGS = {
+    explorer: ['Sign-in Explorer', 'Watch a Microsoft Entra sign-in happen step by step, and see what each service does.'],
+    simulator: ['Policy Simulator', 'Pick who, where and what device, and see which Conditional Access policies apply.'],
+    scenarios: ['Real Enterprise Scenarios', 'Practical Entra admin situations, sorted Simple, Intermediate and Advanced, each one step by step.'],
+  };
+
   if (view !== 'runbooks') {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-900/90 backdrop-blur px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold">{view === 'explorer' ? 'Sign-in Explorer' : 'Policy Simulator'}</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {view === 'explorer'
-                ? 'Watch a Microsoft Entra sign-in happen step by step, and see what each service does.'
-                : 'Pick who, where and what device, and see which Conditional Access policies apply.'}
-            </p>
+            <h1 className="text-lg font-semibold">{VIEW_HEADINGS[view]?.[0]}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">{VIEW_HEADINGS[view]?.[1]}</p>
           </div>
           <div className="dark-first">
             <AppToolbar {...toolbarProps} />
           </div>
         </header>
         <div className="dark-first">
-          {view === 'explorer' ? <SignInExplorer onOpenGuide={openGuide} /> : <PolicySimulator onOpenGuide={openGuide} />}
+          {view === 'explorer' && <SignInExplorer onOpenGuide={openGuide} />}
+          {view === 'simulator' && <PolicySimulator onOpenGuide={openGuide} />}
+          {view === 'scenarios' && <ScenarioLibrary onOpenScenario={openScenario} />}
         </div>
       </div>
     );
@@ -870,7 +885,11 @@ export default function App() {
 
           {activeTab === 'enterprise' && (wf.enterpriseScenarios || []).length > 0 && (
             <div className="dark-first">
-              <EnterpriseScenariosTab key={wf.id} workflow={wf} />
+              <EnterpriseScenariosTab
+                key={`${wf.id}-${scenarioFocus.id === wf.id ? scenarioFocus.n : 0}`}
+                workflow={wf}
+                initialIndex={scenarioFocus.id === wf.id ? scenarioFocus.index : 0}
+              />
             </div>
           )}
 

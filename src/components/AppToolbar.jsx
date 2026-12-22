@@ -1,8 +1,9 @@
 import React from 'react';
-import { BookOpen, Workflow, SlidersHorizontal, Sun, Moon, AArrowUp, AArrowDown } from 'lucide-react';
+import { BookOpen, Workflow, SlidersHorizontal, Sun, Moon, AArrowUp, AArrowDown, Building2 } from 'lucide-react';
 
 export const VIEWS = [
   { id: 'runbooks', label: 'Runbooks', icon: BookOpen },
+  { id: 'scenarios', label: 'Real Scenarios', icon: Building2 },
   { id: 'explorer', label: 'Sign-in Explorer', icon: Workflow },
   { id: 'simulator', label: 'Policy Simulator', icon: SlidersHorizontal },
 ];
