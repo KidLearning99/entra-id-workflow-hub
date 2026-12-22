@@ -159,7 +159,8 @@ function formatTableAsMarkdown(fieldTable) {
 
 const hasOverview = (w) => (Array.isArray(w?.theory) && w.theory.length > 0) || (w?.examples || []).length > 0;
 const hasTheoryTab = (w) => Boolean(w?.deepTheory || (w?.communityInsights || []).length > 0);
-const firstTabFor = (w) => (hasOverview(w) ? 'overview' : hasTheoryTab(w) ? 'theory' : 'steps');
+// Guides open on the Portal Walkthrough (screenshots) first, as they did before Dec 20.
+const firstTabFor = (w) => ((w?.steps || []).length > 0 ? 'steps' : hasOverview(w) ? 'overview' : hasTheoryTab(w) ? 'theory' : 'steps');
 
 function workflowMatchesQuery(w, queryLower) {
   if (!queryLower) return true;
@@ -403,7 +404,7 @@ export default function App() {
     if (!ALL_WORKFLOWS.some((w) => w.id === id)) return;
     selectWorkflow(id);
     const target = ALL_WORKFLOWS.find((w) => w.id === id);
-    setActiveTab(hasTheoryTab(target) ? 'theory' : firstTabFor(target));
+    setActiveTab(firstTabFor(target));
     setView('runbooks');
   };
 

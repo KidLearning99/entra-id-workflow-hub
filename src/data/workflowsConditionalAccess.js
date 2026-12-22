@@ -22,7 +22,7 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
       },
       {
         heading: "Interaction with Entra ID, Intune, and Meeting Rooms",
-        body: "Because the victim signs in on a compliant, corporate-managed laptop while the attacker's client polls from an unmanaged host, grant controls such as **Require multifactor authentication** or **Require Microsoft Entra hybrid joined device** do not stop device code phishing. The browser session satisfies those checks, and the token is still delivered to the attacker. For Intune-enrolled Android Microsoft Teams Rooms (MTR) appliances, pairing via `microsoft.com/devicelogin` also calls the **Device Registration Service** (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`). When a policy targets **All resources**, Entra ID evaluates Authentication Flows against DRS as well, which blocks headless appliance enrollment unless the room resource account and DRS are explicitly excluded.",
+        body: "Because the victim signs in on a compliant, corporate-managed laptop while the attacker's client polls from an unmanaged host, grant controls such as **Require multifactor authentication** or **Require Microsoft Entra hybrid joined device** do not stop device code phishing. The browser session satisfies those checks, and the token is still delivered to the attacker. For Intune-enrolled Android Microsoft Teams Rooms (MTR) appliances, pairing via `microsoft.com/devicelogin` also calls the **Device Registration Service** (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`). When a policy targets **All resources**, Entra ID evaluates Authentication Flows against DRS as well, which blocks Teams device registration unless the room resource account and DRS are explicitly excluded.",
       },
       {
         heading: "Licensing, Limits, and Policy Behavior",
@@ -30,15 +30,15 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "A frequent misconception is that enforcing phishing-resistant MFA (such as FIDO2 security keys or Windows Hello for Business) mitigates device code phishing. In reality, phishing-resistant MFA only binds the browser to `login.microsoftonline.com`; it does not bind the resulting token to the browser's device because RFC 8628 intentionally decouples the authentication device from the token-receiving client. Another misconception is that touch-screen Microsoft Teams Rooms need permanent exclusions. Touch-screen consoles authenticate interactively on the panel itself and only fail once if their old token was paired via device code. Best practice is to deploy a global `Block` policy for `deviceCodeFlow` with break-glass exclusions only, and restrict any headless MTR exclusion to trusted office IP ranges.",
+        body: "A frequent misconception is that enforcing phishing-resistant MFA (such as FIDO2 security keys or Windows Hello for Business) mitigates device code phishing. In reality, phishing-resistant MFA only binds the browser to `login.microsoftonline.com`; it does not bind the resulting token to the browser's device because RFC 8628 intentionally decouples the authentication device from the token-receiving client. Another misconception is that Microsoft Teams devices can manage without an exception once they are set up. Microsoft Learn says Teams devices that use device code flow need it for first sign-in and for re-authentication, such as after a password change or a Conditional Access change. So their resource accounts belong in a **persistent** exception group (not a time-boxed one), and the **Device Registration Service** must be excluded from the policy's target resources. Best practice is a global `Block` policy for `deviceCodeFlow` that excludes break-glass accounts, that Teams device group, and DRS. Keep the group limited to real Teams device resource accounts, because the exception covers every app for those accounts.",
       },
     ],
     examples: [
       {
         title: "4,000-Seat Hospital Network with 60 Microsoft Teams Rooms",
-        situation: "A regional hospital had 45 touch-screen Teams Rooms and 15 headless Android video bars. Staff were targeted by phishing emails containing `microsoft.com/devicelogin` codes, while IT needed to keep the 15 headless bars functional.",
-        configuration: "Policy `CA01-Global-AuthFlows-BlockDeviceCode`:\n- Users: `All users`, Exclude `SG-BreakGlass` and `SG-MTR-Headless-Android` (15 accounts)\n- Target resources: `All resources`, Exclude `01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9` (DRS) scoped only via companion policy for `SG-MTR-Headless-Android` from `Named Location: Hospital-Campus-IPs`\n- Conditions → Authentication flows: `Device code flow`\n- Grant: `Block access`",
-        result: "During 7 days in Report-only mode, 42 of 45 touch-screen rooms showed zero impact; 3 older rooms refreshed once on-screen after cutover and remained online. Simulated phishing tests using `az login --use-device-code` from external IPs were blocked with `AADSTS53003`.",
+        situation: "A regional hospital had 60 Teams Rooms and Teams Android devices. Staff were targeted by phishing emails containing `microsoft.com/devicelogin` codes, while IT needed every meeting room to keep signing in.",
+        configuration: "Policy `CA01-Global-AuthFlows-BlockDeviceCode`:\n- Users: `All users`, Exclude `SG-BreakGlass` and the persistent group `SG-Teams-Device-Accounts` (60 room resource accounts)\n- Target resources: `All resources`, Exclude `Device Registration Service` (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`)\n- Conditions → Authentication flows: `Device code flow`\n- Grant: `Block access`",
+        result: "During 7 days in Report-only mode, no room resource account would have been blocked, because all 60 were in the exception group. Simulated phishing tests using `az login --use-device-code` from external IPs were blocked with `AADSTS53003`.",
       },
       {
         title: "Software Engineering Firm Stopping CLI & QR Session Leakage",
@@ -71,7 +71,7 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
         clicks: [
           '**Set date range:** Open `Monitoring & health → Sign-in logs` and switch Date to `Last 1 month` — captures monthly refresh cycles.',
           '**Filter protocol:** Click `+ Add filters → Authentication Protocol`, select `Device code` and `Authentication transfer`, then click **Apply**.',
-          '**Catalog exceptions:** Record any headless Android Teams Room panels or SSH CLI tools before enforcing a global block.',
+          '**Catalog exceptions:** Record every Teams device resource account and any SSH or CLI tools that use device code flow before enforcing a global block.',
         ],
       },
       {
@@ -86,8 +86,8 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
         ],
         clicks: [
           '**Name policy:** Set Name to `CA01-Global-AuthFlows-BlockDeviceCode` — follows enterprise naming standard.',
-          '**Scope users:** Under `Users`, include **All users** and exclude `SG-Tier0-BreakGlass` (plus headless Android MTR resource accounts ONLY if hardware lacks a touch keyboard).',
-          '**Scope resources:** Under `Target resources`, include **All resources**; exclude Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`) ONLY if pairing headless Android bars via device code.',
+          '**Scope users:** Under `Users`, include **All users** and exclude `SG-Tier0-BreakGlass` and a persistent group of Teams device resource accounts that use device code flow.',
+          '**Scope resources:** Under `Target resources`, include **All resources**; exclude Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`). Microsoft Learn says this exclusion is required so device registration through device code flow is not blocked.',
         ],
         copyValue: '01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9',
       },
@@ -112,7 +112,7 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
           rows: [
             ['Device code flow', 'Checked (`Grant: Block`)', 'Blocks Storm-2372 `devicelogin` phishing across CLI, Graph & M365'],
             ['Authentication transfer', 'Companion Policy (`Block`)', 'Stops Outlook/Teams desktop QR code transfer onto unmanaged phones'],
-            ['DRS (`01cb2876-7ebd-...`)', 'Exclude ONLY for headless MTR', 'Required Sept 2024+ only if Android room appliances lack local UI'],
+            ['DRS (`01cb2876-7ebd-...`)', 'Always exclude', 'Required so Teams device registration through device code flow is not blocked'],
             ['Grant = Compliant Device', 'NEVER USE (Use `Block`)', 'Victim enters attacker\'s code on compliant PC — attacker still gets token'],
           ],
         },
@@ -156,13 +156,14 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
       ],
       exclusions: [
         { tag: 'ALWAYS EXCLUDE', color: 'emerald', item: '2 Cloud-Only Break-Glass Accounts', note: 'Emergency lockout recovery paired with 60-second Sentinel P1 sign-in alerting.' },
-        { tag: 'CONDITIONAL EXCLUDE', color: 'sky', item: 'Headless Android MTR Accounts + DRS (01cb2876...)', note: 'Only for appliances without local touch UI. Fence that MTR group to Trusted Office IPs in a companion location policy.' },
-        { tag: 'NEVER EXCLUDE', color: 'rose', item: 'IT Admins, Developers, or Touch-Screen Rooms', note: 'Admins are primary phishing targets; touch-screen rooms sign in locally via standard interactive OAuth.' },
+        { tag: 'ALWAYS EXCLUDE', color: 'emerald', item: 'Device Registration Service (01cb2876...)', note: 'Microsoft Learn says this exclusion is required so device registration through device code flow is not blocked.' },
+        { tag: 'PERSISTENT EXCLUDE', color: 'sky', item: 'Teams device resource accounts that use device code flow', note: 'Keep them in a permanent, owner-approved group. They need device code flow for first sign-in and re-authentication.' },
+        { tag: 'NEVER EXCLUDE', color: 'rose', item: 'IT Admins, Developers, or broad user groups', note: 'Admins are primary phishing targets. Move CLI users to browser or brokered sign-in instead.' },
       ],
       nuances: [
         {
-          title: 'Why Meeting Rooms Drop Once After Enabling — Yet Re-Login Cleanly Without Exclusions',
-          body: 'Rooms paired months ago via microsoft.com/devicelogin carry a permanent "Original transfer method = Device code flow" stamp (Protocol Tracking), so turning the policy On blocks their next silent refresh. Signing back in directly on the room touch screen mints a standard interactive token that refreshes forever with zero exclusion needed.',
+          title: 'Why a Meeting Room Can Be Blocked Even When the Log Does Not Say Device Code',
+          body: 'Rooms paired via microsoft.com/devicelogin carry an "Original transfer method = Device code flow" stamp (protocol tracking), so later token refreshes are still treated as device-code sessions. That is why Microsoft Learn says to keep Teams device resource accounts in a persistent exception group and to exclude the Device Registration Service. If a room is blocked, first check the account is in the group and DRS is excluded.',
         },
         {
           title: 'Protocol Tracking Invalidates Single-App Exclusions',
@@ -170,7 +171,7 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
         },
         {
           title: 'Sept 2024+ Device Registration Service (01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9) Enforcement',
-          body: 'Targeting "All resources" now enforces Authentication Flows on DRS. Headless Android appliances that strictly enroll via device code require DRS excluded under Target resources → Exclude.',
+          body: 'Targeting "All resources" now enforces Authentication Flows on DRS. Teams devices that enroll via device code need DRS excluded under Target resources → Exclude, as Microsoft Learn describes.',
         },
         {
           title: 'Split-Device Compliance Trap',
@@ -182,7 +183,7 @@ export const CONDITIONAL_ACCESS_WORKFLOWS = [
       {
         issue: 'Meeting Room or VS Code / Azure CLI drops offline within 1 hour of turning policy On',
         cause: 'Existing refresh token was originally bootstrapped via Device Code (Protocol Tracking).',
-        fix: 'Clear cached credentials (`az account clear`) and sign in directly on the room touch screen or via standard browser WAM flow.',
+        fix: 'For a meeting room, add its resource account to the persistent Teams device exception group and confirm the Device Registration Service is excluded. For a CLI user, clear cached credentials (`az account clear`) and sign in with the standard browser or WAM flow.',
         verify: 'Check Sign-in logs for the account and confirm `Authentication Protocol` is `OAuth2` (interactive) and `Original transfer method` is blank with `Status = Success`.',
       },
       {
@@ -696,7 +697,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         heading: "Licensing, Scope Limits, and Token Protection Boundaries",
-        body: "Device compliance and MAM Conditional Access controls require **Microsoft Entra ID P1** plus **Microsoft Intune** (included in Microsoft 365 E3/E5 and EMS E3/E5). **Token Protection** (`Require token protection for sign-in sessions`) requires **Microsoft Entra ID P2** and is scoped to **Windows** devices using **Mobile apps and desktop clients** for supported first-party resources (**Exchange Online**, **SharePoint Online**, **Microsoft Teams**, and Microsoft 365 apps). Scoping Token Protection to `All resources` or unsupported platforms causes unexpected client prompts or breaks third-party apps that do not yet support proof-of-possession.",
+        body: "Device compliance and MAM Conditional Access controls require **Microsoft Entra ID P1** plus **Microsoft Intune** (included in Microsoft 365 E3/E5 and EMS E3/E5). **Token Protection** (`Require token protection for sign-in sessions`) requires **Microsoft Entra ID P1** and supports native apps (**Mobile apps and desktop clients**) on **Windows**, **iOS/iPadOS** and **macOS** for supported first-party resources (**Exchange Online**, **SharePoint Online**, **Microsoft Teams**, and Microsoft 365 apps). Scoping Token Protection to `All resources` or unsupported platforms causes unexpected client prompts or breaks third-party apps that do not yet support proof-of-possession.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",

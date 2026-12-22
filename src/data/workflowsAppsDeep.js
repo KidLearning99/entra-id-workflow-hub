@@ -269,7 +269,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       },
       {
         heading: "Licensing, Limits, and Timing Behavior",
-        body: "Configuring `appRoleAssignments`, `Sites.Selected`, and Exchange Online RBAC for Applications is included with Entra ID Free and standard Microsoft 365 plans; no P1/P2 add-on is required for scoping, though **Workload Identity Conditional Access** requires the separate Workload Identities license. Exchange Online deprecates legacy `ApplicationAccessPolicy` in favor of RBAC for Applications, which caches authorization decisions for **30 to 60 minutes** after a `ManagementScope` or role assignment change. SharePoint `Sites.Selected` supports `read`, `write`, `manage`, and `fullcontrol` roles per site collection.",
+        body: "Configuring `appRoleAssignments`, `Sites.Selected`, and Exchange Online RBAC for Applications is included with Entra ID Free and standard Microsoft 365 plans; no P1/P2 add-on is required for scoping, though **Workload Identity Conditional Access** requires the separate Workload Identities license. Exchange Online deprecates legacy `ApplicationAccessPolicy` in favor of RBAC for Applications, which caches authorization decisions for **30 minutes to 2 hours** after a `ManagementScope` or role assignment change. SharePoint `Sites.Selected` supports `read`, `write`, `manage`, and `fullcontrol` roles per site collection.",
       },
       {
         heading: "Common Misconceptions",
@@ -285,7 +285,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
         title: "Fencing an Invoice-Ingestion Daemon to One Shared Mailbox",
         situation: "A 2,500-employee manufacturing company deployed an ERP daemon that reads PDF invoices from `ap-invoices@contoso.com`, but the vendor requested tenant-wide `Mail.Read`.",
         configuration: "Entra App Permission: None granted directly in Entra for `Mail.Read` (or scoped via EXO RBAC)\nEXO Service Principal: `New-ServicePrincipal -AppId <AppId> -ObjectId <EnterpriseAppObjectId>`\nEXO Scope: `New-ManagementScope -Name \"AP-Mailbox-Only\" -RecipientRestrictionFilter {PrimarySmtpAddress -eq 'ap-invoices@contoso.com'}`\nEXO Role Assignment: `New-ManagementRoleAssignment -App <EnterpriseAppObjectId> -Role \"Application Mail.Read\" -CustomResourceScope \"AP-Mailbox-Only\"`",
-        result: "Running `Test-ServicePrincipalAuthorization` confirmed `Allowed` for `ap-invoices@contoso.com` and `Denied` for executive mailboxes. After the 30–60 minute EXO cache window, executive mailbox calls returned `403 ErrorAccessDenied`.",
+        result: "Running `Test-ServicePrincipalAuthorization` confirmed `Allowed` for `ap-invoices@contoso.com` and `Denied` for executive mailboxes. After the EXO cache window (30 minutes to 2 hours), executive mailbox calls returned `403 ErrorAccessDenied`.",
       },
       {
         title: "Scoping a Legal Document Sync Service with Sites.Selected",
@@ -387,8 +387,8 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
           body: 'Clicking `Remove permission` under `App registrations → API permissions` only edits the static `requiredResourceAccess` manifest. Live OAuth grants (`appRoleAssignments` and `oauth2PermissionGrants`) reside on **`Enterprise applications → Security → Permissions`** and remain active until explicitly revoked there or via `Remove-MgServicePrincipalAppRoleAssignment`.',
         },
         {
-          title: 'Exchange Online RBAC Token Cache Delay (30–60 Minutes)',
-          body: 'After binding or updating an Exchange `ManagementScope`, EXO caches app authorization decisions for `30–60 minutes` before out-of-scope mailboxes begin returning `HTTP 403 ErrorAccessDenied`. Test with `Test-ServicePrincipalAuthorization` immediately in EXO PowerShell.',
+          title: 'Exchange Online RBAC Token Cache Delay (30 Minutes to 2 Hours)',
+          body: 'After binding or updating an Exchange `ManagementScope`, EXO caches app authorization decisions for `30 minutes to 2 hours` before out-of-scope mailboxes begin returning `HTTP 403 ErrorAccessDenied`. Test with `Test-ServicePrincipalAuthorization` immediately in EXO PowerShell.',
         },
       ],
     },
@@ -413,9 +413,9 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
       },
       {
         issue: "Exchange Online RBAC changes appear ignored for the first 30–45 minutes",
-        cause: "Exchange Online caches service principal authorization decisions for 30 to 60 minutes after creating or modifying a `ManagementScope` or `ManagementRoleAssignment`.",
-        fix: "Wait up to 60 minutes for the EXO authorization cache to expire before re-testing live Graph/EWS calls from the daemon.",
-        verify: "Confirm `Test-ServicePrincipalAuthorization` reports `Allowed` immediately in EXO PowerShell, then verify live API calls to out-of-scope mailboxes return `HTTP 403 ErrorAccessDenied` after 60 minutes.",
+        cause: "Exchange Online caches service principal authorization decisions for 30 minutes to 2 hours after creating or modifying a `ManagementScope` or `ManagementRoleAssignment`.",
+        fix: "Wait up to 2 hours for the EXO authorization cache to expire before re-testing live Graph/EWS calls from the daemon. `Test-ServicePrincipalAuthorization` skips the cache, so use it to check the new setup straight away.",
+        verify: "Confirm `Test-ServicePrincipalAuthorization` reports `Allowed` immediately in EXO PowerShell, then verify live API calls to out-of-scope mailboxes return `HTTP 403 ErrorAccessDenied` after the cache expires (up to 2 hours).",
       },
       {
         issue: "Delegated app fails with `AADSTS65001`: The user or administrator has not consented to use the application",
@@ -721,7 +721,7 @@ Update-MgServicePrincipal -ServicePrincipalId $SpObjectId -NotificationEmailAddr
       },
       {
         heading: "Licensing, Limits, and Timing Behavior",
-        body: "Automated SCIM provisioning to gallery and custom non-gallery apps requires **Entra ID P1 or P2** (though Entra ID Free supports provisioning for a small subset of Microsoft-partnered apps). The standard incremental interval is **40 minutes**, which is fixed and cannot be shortened via settings, though **Provision on demand** runs in seconds for up to 5 users or groups per call. In-progress **Soft Deletes** (`active: false`) are reversible if the user is re-assigned within the SaaS app's retention window; permanent `DELETE` calls depend on the vendor's SCIM schema support.",
+        body: "Automated SCIM provisioning to gallery and custom non-gallery apps requires **Entra ID P1 or P2** (though Entra ID Free supports provisioning for a small subset of Microsoft-partnered apps). Incremental cycles run about every **40 minutes**. **Provision on demand** in the admin center handles one user at a time, or one group with up to 5 members. In-progress **Soft Deletes** (`active: false`) are reversible if the user is re-assigned within the SaaS app's retention window; permanent `DELETE` calls depend on the vendor's SCIM schema support.",
       },
       {
         heading: "Common Misconceptions",
