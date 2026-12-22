@@ -248,7 +248,7 @@ $Grp = New-MgGroup -BodyParameter @{
       },
       {
         heading: "Key Concepts: SKUs, Service Plans, UsageLocation, and Error States",
-        body: "Every Microsoft product SKU (for example `SPE_E5` for Microsoft 365 E5) contains dozens of granular service plans (such as `EXCHANGE_S_ENTERPRISE`, `MCOSTANDARD`, and `INTUNE_A`). GBL requires every target user to have a valid two-letter ISO 3166-1 alpha-2 `UsageLocation` (such as `US`, `GB`, or `AU`) before regional telecom or compliance service plans can activate. If a license assignment fails, `licenseAssignmentStates` records `State = Error` alongside a specific error string: `CountViolation` (insufficient available seats), `MutuallyExclusiveViolation` (conflicting plans across SKUs), `DependencyViolation` (a required prerequisite plan was unchecked), or `UsageLocation` missing. Failed assignments sit in an error state until the underlying condition is fixed and reprocessed.",
+        body: "Every Microsoft product SKU (for example `SPE_E5` for Microsoft 365 E5) contains dozens of granular service plans (such as `EXCHANGE_S_ENTERPRISE`, `MCOSTANDARD`, and `INTUNE_A`). Every licensed user needs a two-letter ISO 3166-1 alpha-2 `UsageLocation` (such as `US`, `GB`, or `AU`). With group-based licensing, a user who has none gets the **tenant's** location, which can be wrong for staff in other countries, and assignment fails if a service isn't offered in that location. If a license assignment fails, `licenseAssignmentStates` records `State = Error` alongside a specific error string: `CountViolation` (insufficient available seats), `MutuallyExclusiveViolation` (conflicting plans across SKUs), `DependencyViolation` (a required prerequisite plan was unchecked), or a usage location where the service isn't available. Failed assignments sit in an error state until the underlying condition is fixed and reprocessed.",
       },
       {
         heading: "Interactions with Exchange Online, Teams, Intune, and Purview",
@@ -335,7 +335,7 @@ $Grp = New-MgGroup -BodyParameter @{
           headers: ['GBL Error State', 'Root Cause', 'Exact Sysadmin Fix'],
           rows: [
             ['`CountViolation`', 'Purchased SKU seats exhausted (`ConsumedUnits >= PrepaidUnits`)', 'Procure additional seats or purge disabled users, then click **`Reprocess`**'],
-            ['`UsageLocation` Missing', 'User\'s 2-letter ISO `UsageLocation` (`"AU"`, `"US"`) is `null`', 'Populate `UsageLocation` (or AD `msExchUsageLocation`); GBL auto-retries'],
+            ['Usage location not allowed', 'The user\'s `UsageLocation` (or the tenant location GBL falls back to when it is empty) is a country where the service isn\'t offered', 'Set the correct `UsageLocation` (or AD `msExchUsageLocation`), or remove the user from the licence group'],
             ['`MutuallyExclusiveViolation`', 'Two groups enable incompatible plans (e.g. `EXO Plan 1` + `EXO Plan 2`)', 'Uncheck `Exchange Online (Plan 1)` on the lower-tier SKU group so `Plan 2` wins'],
             ['`DependencyViolation`', 'Admin unchecked a prerequisite plan required by another checked plan', 'Re-enable prerequisite service plan (e.g. `SharePoint` / `Entra ID P1`) in SKU options'],
           ],
