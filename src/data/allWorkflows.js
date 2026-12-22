@@ -13,6 +13,7 @@ import { RISK_TRIAGE_WORKFLOWS } from './workflowsRiskTriage.js';
 import { CA_BEGINNER_WORKFLOWS } from './workflowsCaBeginner.js';
 import { THEORY_BY_WORKFLOW } from './theory/index.js';
 import { INSIGHTS_BY_WORKFLOW } from './communityInsights.js';
+import { LATEST_SCENARIOS_BY_WORKFLOW } from './latestScenarios/index.js';
 
 export const DOMAIN_DEFINITIONS = [
   // BEGINNER TRACK (start here)
@@ -75,7 +76,10 @@ function attachTheory(items, theoryMap) {
     return {
       ...item,
       deepTheory: extra.theory || (item.theory && !Array.isArray(item.theory) ? item.theory : undefined),
-      enterpriseScenarios: item.enterpriseScenarios || extra.enterpriseScenarios,
+      enterpriseScenarios: [
+        ...(LATEST_SCENARIOS_BY_WORKFLOW[item.id] || []),
+        ...(item.enterpriseScenarios || extra.enterpriseScenarios || []),
+      ],
       communityInsights: INSIGHTS_BY_WORKFLOW[item.id],
     };
   });

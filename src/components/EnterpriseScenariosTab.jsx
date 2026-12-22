@@ -14,6 +14,12 @@ import {
   CircleCheck,
   Copy,
   Check,
+  ListChecks,
+  Sparkles,
+  BadgeCheck,
+  TriangleAlert,
+  ExternalLink,
+  Quote,
 } from 'lucide-react';
 import { FormattedText, stripMarkdownMarkers } from './FormattedText.jsx';
 
@@ -24,6 +30,8 @@ function scenarioToMarkdown(workflow, sc) {
   const out = [`# ${workflow.id} enterprise scenario: ${s(sc.title)}`, ''];
   if (sc.situation) out.push(`**Situation:** ${s(sc.situation)}`, '');
   if (sc.objective) out.push(`**Objective:** ${s(sc.objective)}`, '');
+  if (sc.level) out.push(`**Level:** ${sc.level}`, '');
+  if (sc.simpleSteps?.length) out.push('## Step by step', '', ...sc.simpleSteps.map((x, i) => `${i + 1}. ${s(x)}`), '');
   const list = (title, arr) => {
     if (!arr?.length) return;
     out.push(`## ${title}`, '', ...arr.map((x) => `- ${s(x)}`), '');
@@ -58,7 +66,114 @@ function scenarioToMarkdown(workflow, sc) {
     out.push('');
   }
   list('Success criteria', sc.successCriteria);
+  if (sc.sources?.length) {
+    out.push('## Sources', '', ...sc.sources.map((x) => `- ${x.author} (${x.role}), "${x.title}", ${x.date}: ${x.url}`), '');
+  }
+  if (sc.learnCheck) out.push(`**Checked against Microsoft Learn:** ${s(sc.learnCheck.note)} (${sc.learnCheck.url})`, '');
   return out.join('\n');
+}
+
+
+export const LEVEL_STYLES = {
+  simple: { label: 'Simple', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+  intermediate: { label: 'Intermediate', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  advanced: { label: 'Advanced', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+};
+
+export function LevelBadge({ level, small = false }) {
+  const st = LEVEL_STYLES[level];
+  if (!st) return null;
+  return (
+    <span className={`inline-flex items-center rounded border font-medium ${small ? 'px-1 text-[0.65rem]' : 'px-1.5 py-0.5 text-[0.7rem]'} ${st.cls}`}>
+      {st.label}
+    </span>
+  );
+}
+
+function SourcesFooter({ sc }) {
+  if (!sc.sources?.length && !sc.learnCheck) return null;
+  const lc = sc.learnCheck;
+  const caution = lc?.status === 'caution';
+  return (
+    <section className="rounded-lg border border-violet-500/25 bg-violet-500/5 p-4 space-y-3">
+      {sc.sources?.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-violet-300 inline-flex items-center gap-1.5">
+            <Quote className="w-3.5 h-3.5" />
+            <span>Based on</span>
+          </h3>
+          <ul className="space-y-1.5">
+            {sc.sources.map((src, i) => (
+              <li key={i} className="text-xs text-slate-300 leading-relaxed">
+                <a href={src.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-100 hover:text-violet-200 underline decoration-violet-500/40 underline-offset-2 inline-flex items-center gap-1">
+                  {src.title}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <span className="text-slate-400">
+                  {' '}by {src.author}, {src.role} ({src.date})
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[0.7rem] text-slate-500">Written in our own words from these sources. Organisation names are made up.</p>
+        </div>
+      )}
+      {lc && (
+        <div className={`rounded-md border p-2.5 text-xs leading-relaxed flex items-start gap-2 ${caution ? 'border-amber-500/30 bg-amber-500/5' : 'border-emerald-500/30 bg-emerald-500/5'}`}>
+          {caution ? <TriangleAlert className="w-4 h-4 text-amber-300 shrink-0" /> : <BadgeCheck className="w-4 h-4 text-emerald-300 shrink-0" />}
+          <div className="text-slate-300">
+            <span className={`font-semibold ${caution ? 'text-amber-300' : 'text-emerald-300'}`}>
+              {caution ? 'Checked on Microsoft Learn, with a caution: ' : 'Checked on Microsoft Learn: '}
+            </span>
+            {lc.note}{' '}
+            <a href={lc.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-slate-200 hover:text-white">
+              {lc.title}
+            </a>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SimpleSteps({ steps }) {
+  const [done, setDone] = useState({});
+  const count = Object.values(done).filter(Boolean).length;
+  return (
+    <section className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300 inline-flex items-center gap-1.5">
+          <ListChecks className="w-3.5 h-3.5" />
+          <span>Step by step</span>
+        </h3>
+        <span className="text-[0.7rem] text-slate-400 tabular-nums">
+          {count} of {steps.length} ticked
+        </span>
+      </div>
+      <ol className="space-y-2">
+        {steps.map((x, i) => (
+          <li key={i}>
+            <label className="flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!done[i]}
+                onChange={() => setDone((d) => ({ ...d, [i]: !d[i] }))}
+                className="mt-0.5 accent-emerald-500 shrink-0"
+                aria-label={`Mark step ${i + 1} as done`}
+              />
+              <span className="w-5 h-5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono flex items-center justify-center shrink-0 text-xs tabular-nums">
+                {i + 1}
+              </span>
+              <span className={`min-w-0 pt-0.5 ${done[i] ? 'line-through text-slate-500' : ''}`}>
+                <FormattedText text={x} />
+              </span>
+            </label>
+          </li>
+        ))}
+      </ol>
+      <p className="text-[0.7rem] text-slate-500">Ticks are only for you while you work. They are not saved.</p>
+    </section>
+  );
 }
 
 function Card({ icon: Icon, title, children, tone = 'slate' }) {
@@ -95,9 +210,9 @@ function Bullets({ items }) {
   );
 }
 
-export default function EnterpriseScenariosTab({ workflow }) {
+export default function EnterpriseScenariosTab({ workflow, initialIndex = 0 }) {
   const scenarios = workflow.enterpriseScenarios || [];
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(initialIndex);
   const [copied, setCopied] = useState(false);
 
   if (!scenarios.length) {
@@ -136,6 +251,8 @@ export default function EnterpriseScenariosTab({ workflow }) {
               <span className={`px-1.5 rounded text-[0.7rem] font-mono ${i === idx ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-900 text-slate-400'}`}>
                 ES-{i + 1}
               </span>
+              {x.isNew && <Sparkles className="w-3 h-3 text-violet-300" aria-label="New" />}
+              {x.level && <LevelBadge level={x.level} small />}
               <span className="truncate max-w-[260px]">{s(x.title)}</span>
             </button>
           ))}
@@ -167,6 +284,17 @@ export default function EnterpriseScenariosTab({ workflow }) {
             )}
           </button>
         </div>
+        {(sc.isNew || sc.level) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {sc.level && <LevelBadge level={sc.level} />}
+            {sc.isNew && (
+              <span className="inline-flex items-center gap-1 rounded border border-violet-500/30 bg-violet-500/15 px-1.5 py-0.5 text-[0.7rem] font-medium text-violet-300">
+                <Sparkles className="w-3 h-3" />
+                New, {sc.addedOn}
+              </span>
+            )}
+          </div>
+        )}
         {sc.situation && (
           <p className="text-xs text-slate-300 leading-relaxed">
             <strong className="text-slate-100 font-semibold">Situation: </strong>
@@ -183,6 +311,8 @@ export default function EnterpriseScenariosTab({ workflow }) {
           </p>
         )}
       </section>
+
+      {sc.simpleSteps?.length > 0 && <SimpleSteps key={`${workflow.id}-${idx}`} steps={sc.simpleSteps} />}
 
       {sc.investigation?.length > 0 && (
         <section className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3">
@@ -330,6 +460,8 @@ export default function EnterpriseScenariosTab({ workflow }) {
           <Bullets items={sc.successCriteria} />
         </Card>
       )}
+
+      <SourcesFooter sc={sc} />
     </div>
   );
 }
