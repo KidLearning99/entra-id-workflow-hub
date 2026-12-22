@@ -1698,7 +1698,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/onPremi
         },
         {
           title: 'Flat Group Assignment Required for Groups assigned to the application',
-          body: '`Groups assigned to the application` evaluates groups **directly assigned** under `Enterprise App → Users and groups`. If `User A` sits in `ChildGroup` nested inside `ParentGroup` (assigned to the app), `ParentGroup` is emitted if transitive membership resolves, or assign `ChildGroup` directly for deterministic role mapping.',
+          body: '`Groups assigned to the application` evaluates groups **directly assigned** under `Enterprise App → Users and groups`. If `User A` sits in `ChildGroup` nested inside `ParentGroup` (assigned to the app), **neither** group is emitted, because this option has no support for nested groups: the user must be a direct member of an assigned group. Assign `ChildGroup` directly, or add the user to `ParentGroup`.',
         },
       ],
     },
@@ -1729,7 +1729,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/onPremi
       },
       {
         issue: "Nested child group does not appear when `Groups assigned to the application` is configured",
-        cause: "`ApplicationGroup` evaluates groups directly assigned to the Enterprise Application; if only a parent group is assigned, the parent group ID is emitted rather than child subgroup IDs.",
+        cause: "`ApplicationGroup` only emits groups that are assigned to the Enterprise Application and that the user is a direct member of. Nested groups are not supported, so a user who is only in a child group of an assigned parent gets neither group in the claim.",
         fix: "Assign the specific RBAC child groups directly under `Enterprise applications → [App] → Users and groups` (or use Dynamic User Groups).",
         verify: "Inspect the decoded token's `groups` claim and confirm the exact assigned group Object IDs are emitted.",
       },

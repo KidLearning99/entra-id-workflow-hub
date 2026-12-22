@@ -551,7 +551,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
         ],
         clicks: [
           '**Name policy:** Set Name to `CA03A-Admins-AllApps-RequirePhishResistantMFA`.',
-          '**Select admin roles:** Under `Users → Include → Directory roles`, check all 14 Tier-0 roles (Global, Privileged Role, Conditional Access, Security, Exchange, SharePoint, Intune, User, Auth Policy, Hybrid, Cloud App, Application, Billing, Helpdesk Admins) plus your PIM Admin security groups.',
+          '**Select admin roles:** Under `Users → Include → Directory roles`, check at least the 14 roles Microsoft recommends (Global, Application, Authentication, Billing, Cloud Application, Conditional Access, Exchange, Helpdesk, Password, Privileged Authentication, Privileged Role, Security, SharePoint and User Administrator). Add other privileged roles you use, such as Intune Administrator and Hybrid Identity Administrator, plus your PIM Admin security groups.',
           '**Set exclusions & apps:** Exclude `SG-Tier0-BreakGlass` (protected by physical FIDO2 keys) and set `Target resources` to **All resources**.',
         ],
       },
@@ -1101,7 +1101,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         heading: "How Microsoft Admin Portals and Negative Device Filters Work",
-        body: "The **Microsoft Admin Portals** target resource (`MicrosoftAdminPortals`) is a built-in resource bundle in Conditional Access covering the Entra admin center, Microsoft 365 admin center, Intune admin center, Exchange, Teams, Defender, and Purview portals, as well as the Azure Portal web UI. Because programmatic tools such as Azure CLI and PowerShell call **Windows Azure Service Management API** (`797f4846-ba00-4fd7-ba43-dac1f8f63013`) rather than the portal UI, adding that API closes CLI/SDK bypasses. For PAW enforcement, using `Filter for devices` in **Exclude filtered devices from policy** mode paired with `Grant: Block access` ensures that unregistered or personal devices—where `DeviceId` is null—fail closed.",
+        body: "The **Microsoft Admin Portals** target resource (`MicrosoftAdminPortals`) is a built-in resource bundle in Conditional Access that Microsoft Learn lists as four apps: the **Exchange admin center**, the **Azure portal** (which also covers the Entra admin center), the **Microsoft Office 365 Portal** (Microsoft 365 admin center) and the **Microsoft 365 Security and Compliance Center**. It covers tokens for those apps only, not the backend services they call, so check other admin centers such as Intune or Teams with audience reporting in the sign-in logs. Because programmatic tools such as Azure CLI and PowerShell call **Windows Azure Service Management API** (`797f4846-ba00-4fd7-ba43-dac1f8f63013`) rather than the portal UI, adding that API closes CLI/SDK bypasses. For PAW enforcement, using `Filter for devices` in **Exclude filtered devices from policy** mode paired with `Grant: Block access` ensures that unregistered or personal devices—where `DeviceId` is null—fail closed.",
       },
       {
         heading: "Key Concepts: Device Filter Attributes and Session Separation",
@@ -1164,8 +1164,9 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           title: 'Consoles Covered by "Microsoft Admin Portals" Resource Target',
           headers: ['Admin Console / Endpoint', 'Covered by "Microsoft Admin Portals"?', 'Architect Recommendation'],
           rows: [
-            ['Entra (`entra.microsoft.com`) & M365 (`admin.microsoft.com`)', 'YES (Built-in bundle)', 'Block for non-admins; require PAW + FIDO2 for admins'],
-            ['Intune (`intune.microsoft.com`) & Exchange/Teams/Purview/Defender', 'YES (Built-in bundle)', 'Stops compromised user cookies from browsing security blades'],
+            ['Entra (`entra.microsoft.com`), Azure portal & M365 (`admin.microsoft.com`)', 'YES (Built-in bundle)', 'Block for non-admins; require PAW + FIDO2 for admins'],
+            ['Exchange admin center & Security and Compliance Center', 'YES (Built-in bundle)', 'Stops compromised user cookies from browsing security blades'],
+            ['Intune, Teams and other admin centers', 'Check audience reporting', 'Microsoft Learn lists only four apps in the bundle; target other portals by their own app if needed'],
             ['Azure Portal (`portal.azure.com`)', 'YES (Web UI covered)', 'Exclude non-role Azure RBAC developers via `SG-Azure-Devs`'],
             ['Azure CLI / PowerShell / ARM (`797f4846-ba00-...`)', 'NO (Backend ARM API)', 'Also include `Windows Azure Service Management API` to cover CLI/SDKs'],
           ],
