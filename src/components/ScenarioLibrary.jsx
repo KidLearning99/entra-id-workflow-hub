@@ -24,7 +24,7 @@ function collectScenarios() {
     });
   }
   const order = { simple: 0, intermediate: 1, advanced: 2 };
-  return out.sort((a, b) => (order[a.sc.level] ?? 9) - (order[b.sc.level] ?? 9));
+  return out.sort((a, b) => ((order[a.sc.level] ?? 9) - (order[b.sc.level] ?? 9)) || (a.sc.series && a.sc.series === b.sc.series ? a.sc.title.localeCompare(b.sc.title, undefined, { numeric: true }) : 0));
 }
 
 const ITEMS = collectScenarios();
