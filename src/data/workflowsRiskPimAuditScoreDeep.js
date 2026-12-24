@@ -821,7 +821,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
       },
       {
         heading: "Key Concepts: Role-Assignable vs. Standard Security Groups",
-        body: "Entra ID enforces a strict distinction between **role-assignable groups** (`isAssignableToRole = true`) and **standard security groups**. Only role-assignable groups can hold Entra directory roles (`Exchange Administrator`, `Teams Administrator`), and they benefit from built-in tamper protection: standard Helpdesk or Groups Administrators cannot reset passwords or modify membership of a role-assignable group. However, Entra limits each tenant to **500 role-assignable groups**, and `isAssignableToRole` can only be set at group creation time (it is immutable afterward). Standard security groups—which do not count against the 500-group quota—can still be onboarded into PIM for Groups for **Azure RBAC**, **Intune scope tags**, **enterprise app access**, and **Entra Cloud Sync Group Writeback** to on-premises Active Directory.",
+        body: "Entra ID enforces a strict distinction between **role-assignable groups** (`isAssignableToRole = true`) and **standard security groups**. Only role-assignable groups can hold Entra directory roles (`Exchange Administrator`, `Teams Administrator`), and they benefit from built-in tamper protection: standard Helpdesk or Groups Administrators cannot reset passwords or modify membership of a role-assignable group. However, Entra limits each tenant to **500 role-assignable groups**, and `isAssignableToRole` can only be set at group creation time (it is immutable afterward). PIM for Groups works with any cloud security group or Microsoft 365 group, but **not** dynamic groups, groups synced from on-premises AD, or groups inside a Restricted Management Administrative Unit. Standard security groups—which do not count against the 500-group quota—can still be onboarded into PIM for Groups for **Azure RBAC**, **Intune scope tags**, **enterprise app access**, and **Entra Cloud Sync Group Writeback** to on-premises Active Directory.",
       },
       {
         heading: "Interaction with Conditional Access, Hybrid AD, and Access Reviews",
@@ -829,7 +829,7 @@ New-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{
       },
       {
         heading: "Licensing, Limits, and Token Refresh Timing",
-        body: "PIM for Groups requires **Microsoft Entra ID P2** (or Microsoft 365 E5 / EMS E5) for all eligible, active, and approving users. Key platform limits include a maximum of **500 role-assignable groups** per tenant and the fact that **nested groups** are not supported for Entra directory role assignments (users must be direct eligible members of the PIM group). Activation propagation takes **30 to 90 seconds** for Entra directory roles and up to **5 to 10 minutes** for Azure RBAC or Conditional Access group-exclusion evaluation due to token caching. Maximum activation duration can be set up to 24 hours, though 2 hours is recommended for CA bypass groups and 4 hours for admin bundles.",
+        body: "PIM for Groups requires **Microsoft Entra ID P2** (or Microsoft 365 E5 / EMS E5) for all eligible, active, and approving users. Key platform limits include a maximum of **500 role-assignable groups** per tenant and the fact that **nested groups** are not supported for Entra directory role assignments (users must be direct eligible members of the PIM group). Activation propagation takes **30 to 90 seconds** for Entra directory roles and up to **5 to 10 minutes** for Azure RBAC or Conditional Access group-exclusion evaluation due to token caching. One known catch for bundles: if `Exchange Administrator` reaches people through a group instead of directly, they can't open **Rules**, **Organization** or **Public Folders** in the new Exchange admin center, so give that role directly if those pages are needed. Maximum activation duration can be set up to 24 hours, though 2 hours is recommended for CA bypass groups and 4 hours for admin bundles.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
@@ -1023,7 +1023,7 @@ New-MgIdentityGovernancePrivilegedAccessGroupEligibilityScheduleRequest -BodyPar
       },
       {
         heading: "Licensing, Limits, and Scope",
-        body: "Creating Conditional Access policies, Authentication Contexts, and **Protected Actions** requires **Microsoft Entra ID P1** (or P2 / M365 E3 / E5). **Restricted Management Administrative Units** are available in Entra ID Free and P1/P2, though managing them at scale often pairs with PIM in P2. A tenant supports up to **25 Authentication Contexts** (`c1`–`c25`). Protected Actions currently cover sensitive directory operations including Conditional Access policies, Cross-Tenant Access settings, Custom Security Attribute definitions, and Network Access policies. Note that `Global Administrator` and `Privileged Role Administrator` can still add or remove members of a Restricted AU, but cannot reset VIP passwords unless they also hold an AU-scoped role.",
+        body: "Creating Conditional Access policies, Authentication Contexts, and **Protected Actions** requires **Microsoft Entra ID P1** (or P2 / M365 E3 / E5). **Restricted Management Administrative Units** are available in Entra ID Free and P1/P2, though managing them at scale often pairs with PIM in P2. A tenant supports up to **25 Authentication Contexts** (`c1`–`c25`). Protected Actions currently cover five areas: Conditional Access policy management, cross-tenant access settings, hard deletion of some directory objects, named locations (custom network location rules), and managing protected actions themselves. Custom security attribute definitions are not on Microsoft's list. Note that `Global Administrator` and `Privileged Role Administrator` can still add or remove members of a Restricted AU, but cannot reset VIP passwords unless they also hold an AU-scoped role.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
@@ -1086,7 +1086,7 @@ New-MgIdentityGovernancePrivilegedAccessGroupEligibilityScheduleRequest -BodyPar
         ],
         clicks: [
           '**Stop Hijacked Admin Sessions From Disabling CA:** Even if an attacker steals an already-elevated Conditional Access Admin\'s browser token, **Protected actions** intercepts the write/delete API call and demands a fresh FIDO2 Auth Context (`c2`) step-up.',
-          '**Bind Critical Directory Actions:** Open `Roles & admins → Protected actions → + Add protected actions` and bind Auth Context `c2` to `conditionalAccessPolicies` (`create`, `delete`, `basic/update`), `crossTenantAccessPolicy/*`, and `customSecurityAttributeDefinitions/*`.',
+          '**Bind Critical Directory Actions:** Open `Roles & admins → Protected actions → + Add protected actions` and bind Auth Context `c2` to `conditionalAccessPolicies` (`create`, `delete`, `basic/update`), `crossTenantAccessPolicy/*`, and the named location permissions. (Custom security attribute definitions cannot be protected this way.)',
         ],
         fieldTable: {
           title: 'Tier-0 Control Plane Guardrails: Break-Glass, Protected Actions & Restricted AUs',
@@ -1601,7 +1601,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
       },
       {
         heading: "How Scoring and Batch Recalculation Work Under the Hood",
-        body: "Identity Secure Score runs an **offline batch telemetry pipeline** roughly once every **24 to 48 hours**, evaluating tenant configuration objects (Conditional Access policies, AuthorizationPolicy, role assignments, domain password settings) and per-user MFA/registration coverage. Controls are scored either **binary** (full points or zero, such as blocking legacy authentication) or **proportional** (such as `Ensure all users can complete multifactor authentication`, where enabled unlicensed Shared/Room Mailboxes or oversized exclusion groups reduce the numerator). Because evaluation is asynchronous, flipping a Conditional Access policy from `Report-only` to `On` will not immediately update the portal score until the next 24-to-48-hour calculation cycle completes.",
+        body: "Identity Secure Score runs an **offline batch telemetry pipeline** about once every **24 hours**, evaluating tenant configuration objects (Conditional Access policies, AuthorizationPolicy, role assignments, domain password settings) and per-user MFA/registration coverage. Controls are scored either **binary** (full points or zero, such as blocking legacy authentication) or **proportional** (such as `Ensure all users can complete multifactor authentication`, where enabled unlicensed Shared/Room Mailboxes or oversized exclusion groups reduce the numerator). Because evaluation is asynchronous, flipping a Conditional Access policy from `Report-only` to `On` will not immediately update the portal score until the next 24-to-48-hour calculation cycle completes.",
       },
       {
         heading: "Key Concepts: Action Status Overrides and NIST 800-63B Password Guidance",
@@ -1609,15 +1609,15 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
       },
       {
         heading: "Interaction with Conditional Access, Security Defaults, and M365 Defender",
-        body: "A critical architectural boundary is the mutual exclusivity between **Security Defaults** and **Conditional Access**. Entra strictly prohibits running both simultaneously: enabling `Security Defaults` forces you to disable every Conditional Access policy in the tenant. Organizations using Conditional Access must leave Security Defaults disabled and mark the `Enable Security Defaults` Secure Score recommendation as `Resolved through alternate mitigation`. Identity Secure Score feeds directly into **Microsoft Secure Score** inside the Microsoft Defender portal (`security.microsoft.com`), combining identity points with device, data, and app scores. Note that `Report-only` Conditional Access policies earn **zero points** until switched to `On`.",
+        body: "A critical architectural boundary is the mutual exclusivity between **Security Defaults** and **Conditional Access**. You can't run both at once: Microsoft says organizations that use Conditional Access must disable Security Defaults, and the Security Defaults switch can't be turned on while Conditional Access policies are on. Once Security Defaults is off, Microsoft-managed Conditional Access policies (block legacy authentication, MFA for Azure management, MFA for admins, MFA for all users) give the same protections. Identity Secure Score's own list has no `Enable Security Defaults` item, so there is nothing to mark as mitigated for it. Identity Secure Score feeds directly into **Microsoft Secure Score** inside the Microsoft Defender portal (`security.microsoft.com`), combining identity points with device, data, and app scores. Note that `Report-only` Conditional Access policies earn **zero points** until switched to `On`.",
       },
       {
         heading: "Licensing, Limits, and Scoring Denominators",
-        body: "Identity Secure Score is available on **all Entra ID tiers** (Free, P1, and P2), and querying scores via Microsoft Graph (`/v1.0/security/secureScores` and `secureScoreControlProfiles`) requires `SecurityEvents.Read.All`. Your tenant's `MaxScore` denominator is dynamically scoped to the **licenses you own**: adding Entra ID P2 or Microsoft 365 E5 licenses introduces P2-only controls (such as PIM, Sign-in Risk CA, and User Risk CA) into `MaxScore`. That denominator increase temporarily lowers your percentage score until those P2 controls are configured. Keeping `Global Administrator` count between **2 and 4** accounts is also required for full admin-hygiene points.",
+        body: "Identity Secure Score is available on **all Entra ID tiers** (Free, P1, and P2), and querying scores via Microsoft Graph (`/v1.0/security/secureScores` and `secureScoreControlProfiles`) requires `SecurityEvents.Read.All`. Microsoft shows the full set of recommendations for a product **whatever licence edition you own**, so P2-only items such as the sign-in risk and user risk policies are already in `MaxScore` on a P1 tenant. Buying P2 doesn't change the denominator; it only lets you act on those items. `MaxScore` grows when Microsoft adds a new recommendation, or when you license a new product (for example Defender for Identity) that brings its own recommendations. Keeping `Global Administrator` count between **2 and 4** accounts is also required for full admin-hygiene points.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "The most damaging misconception is enabling `Security Defaults` just to gain Secure Score points—doing so breaks custom Conditional Access policies. Another misconception is marking unimplemented controls as `Resolved through alternate mitigation` without genuine compensating controls; every attestation should reference a specific Conditional Access policy ID, CAB ticket, or third-party PAM control in the **Notes** field for audit defensibility. Focus first on the highest-weight structural controls: phishing-resistant MFA for admins, MFA for all users, blocking legacy authentication, restricting user OAuth app consent, and converting standing admins to PIM Eligible.",
+        body: "A damaging misconception is trying to switch Security Defaults on in a tenant that already uses Conditional Access: you'd have to turn your policies off first, and you'd lose all their customisation. Another misconception is marking unimplemented controls as `Resolved through alternate mitigation` without genuine compensating controls; every attestation should reference a specific Conditional Access policy ID, CAB ticket, or third-party PAM control in the **Notes** field for audit defensibility. Focus first on the highest-weight structural controls: phishing-resistant MFA for admins, MFA for all users, blocking legacy authentication, restricting user OAuth app consent, and converting standing admins to PIM Eligible.",
       },
     ],
     examples: [
@@ -1630,7 +1630,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
       {
         title: "2,400-User Enterprise Attesting CyberArk PAM & Okta MFA for Cyber-Insurance",
         situation: "A cyber-insurance underwriter flagged a `48%` Identity Secure Score because Entra automated detectors gave `0` points for admin MFA and PIM while the firm used Okta and CyberArk.",
-        configuration: "1. Verified Okta FastPass and CyberArk privilege elevation policies with internal audit.\n2. Set `Action status = Resolved through third party` on `Require MFA for administrative roles` and `Use least privilege` controls, documenting policy IDs and audit ticket numbers in **Notes**.\n3. Marked `Enable Security Defaults` as `Resolved through alternate mitigation` citing `CA01–CA08`.",
+        configuration: "1. Verified Okta FastPass and CyberArk privilege elevation policies with internal audit.\n2. Set `Action status = Resolved through third party` on `Require MFA for administrative roles` and `Use least privilege` controls, documenting policy IDs and audit ticket numbers in **Notes**.\n3. Checked that the Microsoft-managed Conditional Access policies that replace Security Defaults were On, citing `CA01–CA08` in the change record.",
         result: "Identity Secure Score rose from `48%` to `84%` with full audit-ready documentation, satisfying underwriting requirements.",
       },
       {
@@ -1702,7 +1702,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
           tag: 'MUTUALLY EXCLUSIVE TRAP',
           color: 'rose',
           item: 'NEVER Enable `Security Defaults` in a Tenant Running Conditional Access',
-          note: 'Entra blocks `Security Defaults` and `Conditional Access` from running together—enabling Security Defaults forces you to turn OFF every Conditional Access policy in your tenant. Mark `Enable Security Defaults` as `Resolved through alternate mitigation` instead.',
+          note: 'Security Defaults and Conditional Access do not run together. To turn Security Defaults on you would first have to turn your Conditional Access policies off. Keep it off and rely on your policies, plus the Microsoft-managed policies that cover the same protections.',
         },
       ],
       nuances: [
@@ -1721,15 +1721,15 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
       },
       {
         issue: 'Turned a new Conditional Access policy `On`, but Identity Secure Score still shows `0` points an hour later',
-        cause: 'Identity Secure Score recalculates in an asynchronous offline batch pipeline every **24 to 48 hours**, not in real time.',
+        cause: 'Identity Secure Score recalculates in an asynchronous offline batch pipeline about every **24 hours** (Entra recommendation states can refresh only weekly), not in real time.',
         fix: 'Verify the Conditional Access policy state is `enabled` (`On`, not `Report-only`) and wait 48 hours before re-checking the score.',
         verify: 'Check `createdDateTime` on the latest record from `Get-MgSecuritySecureScore -Top 1` and confirm the control\'s `Score` updated after the next daily snapshot.',
       },
       {
         issue: 'Tenant is locked out of saving `Security Defaults = Enabled` or receives an error when toggling it',
-        cause: 'Entra ID prohibits enabling `Security Defaults` when any Conditional Access policy exists (even in `Report-only` or `Off` state in some flows), and enabling it disables CA protection.',
-        fix: 'Keep `Security Defaults` **Disabled** if you use Conditional Access, and mark the `Enable Security Defaults` Secure Score action as `Resolved through alternate mitigation`.',
-        verify: 'Confirm `Protection → Conditional Access → Policies` remains active and `Identity Secure Score` shows `Resolved through alternate mitigation` with full points awarded.',
+        cause: 'The tenant has Conditional Access policies turned on, and Security Defaults can\'t be enabled until they are turned off.',
+        fix: 'Keep `Security Defaults` **Disabled** if you use Conditional Access, and make sure policies for MFA for all users, MFA for admins and blocking legacy authentication are On.',
+        verify: 'Confirm `Protection → Conditional Access → Policies` remains active and Identity Secure Score gives points for `Require MFA for administrative roles`, `Ensure all users can complete MFA` and `Enable policy to block legacy authentication`.',
       },
       {
         issue: '`Block legacy authentication` Secure Score control remains at `0` points despite having a CA policy blocking legacy clients',
@@ -1738,10 +1738,10 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/ident
         verify: 'Wait 48 hours and confirm `Block legacy authentication` awards full points in `Identity Secure Score` and `SigninLogs` shows `AADSTS53003` blocks on legacy protocols.',
       },
       {
-        issue: 'Identity Secure Score percentage suddenly dropped after purchasing Entra ID P2 licenses',
-        cause: 'Adding P2 licenses expands the `MaxScore` denominator to include P2-specific controls (PIM, Sign-in Risk CA, User Risk CA) that start at `0` points.',
-        fix: 'Review newly surfaced P2 controls in `Identity Secure Score → Improvement actions` and deploy PIM (`PIM-01`) and Risk-based CA (`IDP-01`).',
-        verify: 'Compare `CurrentScore` vs `MaxScore` in `Get-MgSecuritySecureScore -Top 5` to confirm `CurrentScore` remained stable while `MaxScore` increased.',
+        issue: 'Identity Secure Score percentage dropped even though nobody changed a setting',
+        cause: 'Microsoft added a new recommendation, or the tenant licensed a new product (for example Defender for Identity), so `MaxScore` grew. Buying Entra ID P2 alone does not do this, because P2 items are already counted.',
+        fix: 'Open the **History** tab in the Defender portal Secure Score page to see which recommendation was added, then plan it like any other action.',
+        verify: 'Compare `CurrentScore` vs `MaxScore` in `Get-MgSecuritySecureScore -Top 5` to confirm `CurrentScore` stayed the same while `MaxScore` increased.',
       },
       {
         issue: '`Designate more than one global admin` / `Keep Global Admins below 5` shows `0` points',
@@ -1800,7 +1800,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       },
       {
         heading: "Key Concepts: Control-Level Deltas, Denominator Shifts, and GitOps Baselines",
-        body: "Tracking only the headline percentage (`currentScore / maxScore`) is misleading because **denominator shifts** occur whenever new Microsoft Secure Score controls are released or new licenses (like Entra ID P2) are added to the tenant. Always track **per-control absolute point deltas** (`ControlName`, `PreviousScore`, `CurrentScore`) alongside `MaxScore` changes. **GitOps configuration baselines** complement score diffing: `Get-MgSecuritySecureScore` tells you *which* control dropped (e.g., `BlockLegacyAuthentication`), whereas diffing nightly JSON snapshots (`ConditionalAccess.json`, `AuthorizationPolicy.json`) or running `Microsoft365DSC` tells you *which policy, group, or user GUID* caused the regression.",
+        body: "Tracking only the headline percentage (`currentScore / maxScore`) is misleading because **denominator shifts** occur whenever new Microsoft Secure Score controls are released or a newly licensed product (like Defender for Identity) brings its own recommendations. Always track **per-control absolute point deltas** (`ControlName`, `PreviousScore`, `CurrentScore`) alongside `MaxScore` changes. **GitOps configuration baselines** complement score diffing: `Get-MgSecuritySecureScore` tells you *which* control dropped (e.g., `BlockLegacyAuthentication`), whereas diffing nightly JSON snapshots (`ConditionalAccess.json`, `AuthorizationPolicy.json`) or running `Microsoft365DSC` tells you *which policy, group, or user GUID* caused the regression.",
       },
       {
         heading: "Interaction with AuditLogs, Sentinel, and ITSM Ticketing",
@@ -1812,7 +1812,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "A common misconception is alerting on any percentage drop in `CurrentScore / MaxScore`; when Microsoft adds a new Secure Score recommendation or the company buys P2 licenses, the percentage drops even though zero settings weakened, causing alert fatigue. Alert specifically on **negative per-control deltas** (`NowC.Score < Prev`) or direct `AuditLogs` policy-downgrade events. Another misconception is running scheduled drift scripts under a human user's interactive credentials; always authenticate Azure Automation or GitHub Actions via a **System-Assigned Managed Identity** or **OIDC Workload Identity Federation** with least-privilege read-only Graph application permissions.",
+        body: "A common misconception is alerting on any percentage drop in `CurrentScore / MaxScore`; when Microsoft adds a new Secure Score recommendation or the company licenses a new product such as Defender for Identity, the percentage drops even though zero settings weakened, causing alert fatigue. Alert specifically on **negative per-control deltas** (`NowC.Score < Prev`) or direct `AuditLogs` policy-downgrade events. Another misconception is running scheduled drift scripts under a human user's interactive credentials; always authenticate Azure Automation or GitHub Actions via a **System-Assigned Managed Identity** or **OIDC Workload Identity Federation** with least-privilege read-only Graph application permissions.",
       },
     ],
     examples: [
@@ -1823,9 +1823,9 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
         result: "SecOps restored `CA-Block-LegacyAuth` to `enabled` the same morning, preventing prolonged legacy-protocol exposure.",
       },
       {
-        title: "5,000-User Enterprise Eliminating False Alarms After Entra ID P2 Upgrade",
-        situation: "After upgrading 5,000 users from Entra ID P1 to P2, executives questioned why the Identity Secure Score dropped from `82%` to `61%` overnight.",
-        configuration: "1. Updated the Azure Automation drift script to separate `CurrentScore` regressions from `MaxScore` denominator increases.\n2. Generated a report showing `CurrentScore` points remained unchanged while `MaxScore` grew due to newly unlocked P2 PIM and Risk-based CA controls.",
+        title: "5,000-User Enterprise Eliminating False Alarms After a Defender for Identity Rollout",
+        situation: "After licensing Microsoft Defender for Identity for 5,000 users, executives questioned why the Microsoft Secure Score dropped from `82%` to `61%` overnight.",
+        configuration: "1. Updated the Azure Automation drift script to separate `CurrentScore` regressions from `MaxScore` denominator increases.\n2. Generated a report showing `CurrentScore` points remained unchanged while `MaxScore` grew because the new product brought its own recommendations.",
         result: "Eliminated false executive escalation and produced a clean P2 hardening roadmap.",
       },
       {
@@ -1865,10 +1865,10 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       ],
       exclusions: [
         {
-          tag: 'LICENSE DENOMINATOR SHIFT',
+          tag: 'NEW RECOMMENDATIONS SHIFT',
           color: 'sky',
-          item: 'Adding Entra ID P2 Licenses Increases `MaxScore` Denominator',
-          note: 'Activating Entra ID P2 adds P2-specific controls (PIM, Sign-In Risk CA, User Risk CA) to `MaxScore`—temporarily lowering your percentage score even though `CurrentScore` points did not drop.',
+          item: 'New Recommendations or New Products Increase `MaxScore`',
+          note: 'When Microsoft adds a recommendation, or you license a new product such as Defender for Identity, `MaxScore` grows and the percentage drops even though `CurrentScore` points did not. Buying Entra ID P2 alone doesn\'t do this, because Microsoft already counts P2 items on every edition.',
         },
       ],
       nuances: [
@@ -1887,7 +1887,7 @@ Get-MgDomain | Where-Object { $_.IsVerified -and $_.AuthenticationType -eq "Mana
       },
       {
         issue: 'Drift script alerts on a score drop, yet no admin changed any Conditional Access or directory setting',
-        cause: 'Microsoft added a new Secure Score recommendation or the tenant activated new licenses (e.g., Entra ID P2), increasing `MaxScore` rather than lowering `CurrentScore`.',
+        cause: 'Microsoft added a new Secure Score recommendation or the tenant licensed a new product (for example Defender for Identity), increasing `MaxScore` rather than lowering `CurrentScore`.',
         fix: 'Update the drift script to alert only when an individual control\'s `Score` decreases (`NowC.Score < Prev`), rather than alerting on total percentage drops.',
         verify: 'Compare `Today.MaxScore` vs `WeekAgo.MaxScore` and confirm `NowC.Score - Prev` is `0` across existing controls.',
       },
