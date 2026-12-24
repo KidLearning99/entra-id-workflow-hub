@@ -22,15 +22,15 @@ export const EXTRA_DEEP_WORKFLOWS = [
       },
       {
         heading: "Interactions with Entra Features and Hybrid Workloads",
-        body: "Choosing between Connect Sync and Cloud Sync directly affects adjacent identity and device workloads. **Hybrid Entra Join** for domain-joined Windows devices requires Connect Sync because Cloud Sync does not synchronize AD computer objects or `userCertificate` attributes. Similarly, **Exchange Hybrid** deployments that depend on attribute writeback (such as `msExchHideFromAddressLists` or `publicDelegates`) require Connect Sync unless the organization has moved to Exchange Online-only management. Conversely, **Entra ID Governance** lifecycle workflows, **Conditional Access**, and **Password Hash Synchronization (PHS)** work seamlessly with Cloud Sync, and Cloud Sync's 2-minute user cadence propagates group membership changes and disabled account flags to Conditional Access evaluations noticeably faster than Connect Sync's 30-minute cycle.",
+        body: "Choosing between Connect Sync and Cloud Sync directly affects adjacent identity and device workloads. **Hybrid Entra Join** works with either engine: Cloud Sync syncs AD computer objects once its **device sync** feature is turned on (it is off by default). **Exchange Hybrid** attributes are supported by both engines too. What stays Connect-only is **device writeback** (which Microsoft has dropped in favour of Cloud Kerberos Trust), advanced sync rules and complex attribute-based filtering. Conversely, **Entra ID Governance** lifecycle workflows, **Conditional Access**, and **Password Hash Synchronization (PHS)** work seamlessly with Cloud Sync, and Cloud Sync's 2-minute user cadence propagates group membership changes and disabled account flags to Conditional Access evaluations noticeably faster than Connect Sync's 30-minute cycle.",
       },
       {
         heading: "Licensing, Scale Limits, and Coexistence Boundaries",
-        body: "Both Connect Sync and Cloud Sync are included with **Entra ID Free** for standard user, group, and password hash synchronization; **Entra ID P1** is required for features such as Password Writeback (which Cloud Sync supports for SSPR). Cloud Sync supports up to **250,000 members per group** when using scoping filters (or 50,000 members in certain legacy configurations) and up to 150,000 objects per directory in standard single-configuration deployments, whereas Connect Sync scales past 250,000-member groups when backed by full SQL Server. Both engines can run side-by-side in the same AD forest only if their Organizational Unit (OU) or group scoping filters are strictly disjoint.",
+        body: "Both Connect Sync and Cloud Sync are included with **Entra ID Free** for standard user, group, and password hash synchronization; **Entra ID P1** is required for features such as Password Writeback (which Cloud Sync supports for SSPR). Cloud Sync supports up to **50,000 members per group** and **150,000 objects per AD domain**, whereas Connect Sync supports groups of up to **250,000 members** (a hard limit that Entra itself enforces) and has no per-domain object limit. Both engines can run side-by-side in the same AD forest only if their Organizational Unit (OU) or group scoping filters are strictly disjoint.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "A frequent misconception is that Cloud Sync is a drop-in replacement for every Connect Sync feature; in reality, **device sync**, **device writeback**, and **Exchange mail-attribute writeback** remain exclusive to Connect Sync. Another misconception is that unchecking an OU in Connect Sync simply stops syncing those users—instead, Connect Sync treats out-of-scope objects as deletions and soft-deletes them in Entra ID unless Cloud Sync already holds authority. As design guidance, choose **Cloud Sync** for disconnected M&A forests, greenfield cloud-native device fleets (Entra Joined via Autopilot), and retiring SQL sync servers; keep **Connect Sync** (or run a split-scope hybrid) while Hybrid Entra Join or Exchange Hybrid writeback remains active.",
+        body: "A frequent misconception is that Cloud Sync is a drop-in replacement for every Connect Sync feature; in reality, **device writeback**, advanced sync rules, complex attribute filtering and very large groups (over 50,000 members) remain Connect Sync only. Device sync for Hybrid Join and Exchange hybrid attributes now work in Cloud Sync. Another misconception is that unchecking an OU in Connect Sync simply stops syncing those users—instead, Connect Sync treats out-of-scope objects as deletions and soft-deletes them in Entra ID unless Cloud Sync already holds authority. As design guidance, choose **Cloud Sync** for disconnected M&A forests, greenfield cloud-native device fleets (Entra Joined via Autopilot), and retiring SQL sync servers; keep **Connect Sync** (or run a split-scope hybrid) while you still need advanced sync rules or groups over 50,000 members, and plan device sync by hand because the guided migration tool treats it as a blocker.",
       },
     ],
     examples: [
@@ -72,7 +72,7 @@ export const EXTRA_DEEP_WORKFLOWS = [
           },
         ],
         clicks: [
-          '**Inventory Connect-only dependencies:** Audit whether your forest still relies on **Hybrid Entra Joined computer objects**, **Exchange Hybrid mail-attribute writeback**, or **groups exceeding 250,000 members** before decommissioning classic Connect Sync.',
+          '**Inventory Connect-only dependencies:** Audit whether your forest still relies on **Hybrid Entra Joined computer objects** (turn on Cloud Sync device sync first), **advanced sync rules**, or **groups exceeding 50,000 members** before decommissioning classic Connect Sync.',
           '**Deploy 3 stateless Cloud Sync agents:** Install the lightweight `Microsoft Entra Provisioning Agent` across three Windows Server 2022/2025 member servers (never directly on Domain Controllers) for automatic active-active high availability over outbound `TCP 443`.',
           '**Align Source Anchor (`ms-DS-ConsistencyGuid`):** Confirm classic Connect Sync uses `ms-DS-ConsistencyGuid` (with `objectGUID` fallback) so Cloud Sync calculates the identical `ImmutableId` during pilot cutover.',
         ],
@@ -84,7 +84,7 @@ export const EXTRA_DEEP_WORKFLOWS = [
             ['High Availability Model', '1 Active + 1 Passive Staging Server (manual swap)', '3+ Active-Active Agents per domain (auto failover)', 'Place agents in separate hypervisor clusters/subnets'],
             ['Disconnected Multi-Forest (M&A)', 'Requires direct LDAP/RPC firewall pinholes', 'Supported via outbound TCP 443 agent in isolated forest', 'Primary pattern for M&A forests without AD trusts'],
             ['Hybrid Entra Join (Devices)', 'Supported (syncs AD computer objects + `userCertificate`)', 'Not supported (users, groups, contacts only)', 'Keep Connect Sync for devices or cut over to Entra Joined'],
-            ['Group Provisioning Scale', 'No 250k cap (limited by Entra group limits)', 'Up to 250,000 members per group via scoping filters', 'Validate mega-distribution/security groups prior to cutover'],
+            ['Group Sync Scale', 'Up to 250,000 members per group', 'Up to 50,000 members per group (150,000 objects per domain)', 'Validate large distribution and security groups before cutover'],
             ['Sync Cadence', 'Every 30 minutes (`Delta` scheduler)', 'Every 2 minutes (users/passwords) / 20 minutes (large groups)', 'Faster HR attribute and password propagation'],
           ],
         },
@@ -187,9 +187,9 @@ export const EXTRA_DEEP_WORKFLOWS = [
         verify: "Run `Get-MgUser -UserId <upn> -Property OnPremisesImmutableId` and verify it matches the Base64-encoded `ms-DS-ConsistencyGuid` on the AD object, then re-test **Provision on demand**.",
       },
       {
-        issue: "Nested security group exceeding 250,000 members fails to sync in Cloud Sync",
-        cause: "Entra Cloud Sync enforces a 250,000-member limit per group, causing oversized distribution or security groups to fail or stall.",
-        fix: "Keep mega-groups (>250,000 members) scoped to classic Connect Sync, or split the group into smaller nested/dynamic groups before migrating group OUs to Cloud Sync.",
+        issue: "Security group with more than 50,000 members fails to sync in Cloud Sync",
+        cause: "Entra Cloud Sync supports groups of up to 50,000 members, so larger distribution or security groups fail or stall.",
+        fix: "Keep groups over 50,000 members (up to 250,000) scoped to classic Connect Sync, or split the group into smaller groups before migrating group OUs to Cloud Sync.",
         verify: "Check `Provisioning logs` for `Group` objects and confirm `ResultType == \"Success\"` without `GroupMemberLimitExceeded` errors.",
       },
       {
@@ -1162,13 +1162,13 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
     domainId: 'governance-jml',
     scenarioTag: '4. Lifecycle Workflows Mover & Hostile Leaver',
     title: 'Lifecycle Workflows for Mover Role Transitions & Hostile Leaver Offboarding',
-    subtitle: 'UTC employeeLeaveDateTime precision, <60s Run-on-Demand kill-switch, Mover privilege stripping & Logic App extensions',
+    subtitle: 'UTC employeeLeaveDateTime precision, on-demand Run kill-switch (up to 10 users), Mover privilege stripping & Logic App extensions',
     oneLiner:
       'Executes on-demand hostile offboarding, prevents UTC leave-date traps, strips prior department access on Mover changes, and invokes Logic Apps.',
     theory: [
       {
         heading: "What Lifecycle Workflows Solve for Joiner-Mover-Leaver (JML)",
-        body: "Manual Joiner-Mover-Leaver (JML) administration creates two high-severity security gaps: departed employees retaining active cloud sessions for hours or days after termination, and internal transfers accumulating static group memberships across departments (**privilege creep**). **Microsoft Entra ID Governance Lifecycle Workflows** automates identity state transitions using declarative triggers and ordered task sequences. Scheduled **Leaver** workflows act on HR-synchronized `employeeLeaveDateTime` attributes, **Run-on-demand** workflows provide a sub-60-second kill-switch for hostile walk-out terminations, **Mover** workflows react to `department` or `jobTitle` attribute mutations, and **Custom Task Extensions** invoke Azure Logic Apps for downstream ITSM, Intune, or Exchange actions.",
+        body: "Manual Joiner-Mover-Leaver (JML) administration creates two high-severity security gaps: departed employees retaining active cloud sessions for hours or days after termination, and internal transfers accumulating static group memberships across departments (**privilege creep**). **Microsoft Entra ID Governance Lifecycle Workflows** automates identity state transitions using declarative triggers and ordered task sequences. Scheduled **Leaver** workflows act on HR-synchronized `employeeLeaveDateTime` attributes, **Run-on-demand** workflows provide an immediate kill-switch for hostile walk-out terminations (up to 10 users per run), **Mover** workflows react to `department` or `jobTitle` attribute mutations, and **Custom Task Extensions** invoke Azure Logic Apps for downstream ITSM, Intune, or Exchange actions.",
       },
       {
         heading: "How Triggers, Task Ordering, and CAE Work Under the Hood",
@@ -1176,7 +1176,7 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
       },
       {
         heading: "Key Concepts: UTC Leave-Date Mapping, Run-on-Demand, and Custom Extensions",
-        body: "A critical operational concept is **UTC shift-end mapping**: if an HR feed (Workday or SAP SuccessFactors) writes a date-only string converted to `YYYY-MM-DDT00:00:00Z`, a New York (`UTC-5`) employee's leaver workflow fires at 7:00 PM EST the night *before* their final workday. Mapping `employeeLeaveDateTime` to the worker's local shift-end in UTC prevents premature lockouts. **Run on demand** bypasses the 1–3 hour scheduler entirely, executing immediately via the portal or Graph `POST /workflows/{id}/activate` for insider-threat terminations. **Custom Task Extensions** call an Azure Logic App via either `Launch and continue` (asynchronous) or `Launch and wait` (synchronous callback up to timeout).",
+        body: "A critical operational concept is **UTC shift-end mapping**: if an HR feed (Workday or SAP SuccessFactors) writes a date-only string converted to `YYYY-MM-DDT00:00:00Z`, a New York (`UTC-5`) employee's leaver workflow fires at 7:00 PM EST the night *before* their final workday. Mapping `employeeLeaveDateTime` to the worker's local shift-end in UTC prevents premature lockouts. **Run on demand** bypasses the schedule entirely, starting immediately via the portal or Graph `POST /workflows/{id}/activate` for insider-threat terminations. **Custom Task Extensions** call an Azure Logic App via either `Launch and continue` (asynchronous) or `Launch and wait` (synchronous callback up to timeout).",
       },
       {
         heading: "Interactions with HR Inbound Provisioning, Dynamic Groups, Intune, and AD",
@@ -1184,11 +1184,11 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
       },
       {
         heading: "Licensing, Limits, and Timing Constraints",
-        body: "Lifecycle Workflows requires **Microsoft Entra ID Governance** licensing (available as an add-on to Entra ID P1/P2 or Microsoft 365 E3/E5) for every governed user. A tenant can create up to **100 workflows** (up to **25 tasks** per workflow) and up to **100 Custom Task Extensions**. The minimum scheduled evaluation interval is **1 hour** (default 3 hours), while **Run on demand** executes within ~60 seconds. When using `Remove all licenses`, ensure any Exchange Online mailbox conversion or Litigation Hold step runs *before* license removal, because removing the Exchange Online license immediately disconnects the mailbox unless Litigation Hold or an Inactive Mailbox retention policy is already applied.",
+        body: "Lifecycle Workflows requires **Microsoft Entra ID Governance** licensing (available as an add-on to Entra ID P1/P2 or Microsoft 365 E3/E5) for every governed user. A tenant can create up to **100 workflows** (up to **25 tasks** per workflow) and up to **100 Custom Task Extensions**. The minimum scheduled evaluation interval is **1 hour** (default 3 hours), while **Run on demand** starts straight away, for up to 10 users at a time. When using `Remove all licenses`, ensure any Exchange Online mailbox conversion or Litigation Hold step runs *before* license removal, because removing the Exchange Online license immediately disconnects the mailbox unless Litigation Hold or an Inactive Mailbox retention policy is already applied.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "A common misconception is that `Remove user from all groups` clears on-premises AD groups; in reality, it skips AD-synced and dynamic groups and logs a partial completion unless AD is updated separately. Another misconception is relying solely on scheduled Leaver workflows for terminations; scheduled intervals of 1–3 hours are too slow for hostile walk-outs. As design guidance, set the tenant workflow schedule to **1 hour**, map `employeeLeaveDateTime` to **local shift-end UTC**, maintain a dedicated **Run-on-demand** hostile leaver workflow, exclude break-glass/service accounts via explicit scope filters (`employeeId ne null`), and always order `Disable user account` before `Revoke all refresh tokens`.",
+        body: "A common misconception is that `Remove user from all groups` clears on-premises AD groups; in reality, it skips AD-synced and dynamic groups and logs a partial completion unless AD is updated separately. Another misconception is relying solely on scheduled Leaver workflows for terminations; scheduled intervals (every 3 hours by default, 1 hour at the fastest) are too slow for hostile walk-outs. As design guidance, set the tenant workflow schedule to **1 hour**, map `employeeLeaveDateTime` to **local shift-end UTC**, maintain a dedicated **Run-on-demand** hostile leaver workflow, exclude break-glass/service accounts via explicit scope filters (`employeeId ne null`), and always order `Disable user account` before `Revoke all refresh tokens`.",
       },
     ],
     examples: [
@@ -1199,10 +1199,10 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
         result: "Premature lockouts dropped to zero, and all scheduled departures completed cleanly within 1 hour of local shift end.",
       },
       {
-        title: "2,000-Seat Fintech Executing Sub-60-Second Hostile Walk-Out Containment",
-        situation: "SOC and HR needed an immediate kill-switch for involuntary terminations that could not wait for a 1–3 hour scheduled polling cycle.",
+        title: "2,000-Seat Fintech Executing Immediate Hostile Walk-Out Containment",
+        situation: "SOC and HR needed an immediate kill-switch for involuntary terminations that could not wait for the next scheduled run (every 3 hours by default).",
         configuration: "Created `LCW-Leaver-Immediate-Hostile` with `Run on demand` trigger.\nAdded tasks: `Disable user account`, `Revoke all refresh tokens`, `Remove all access package assignments`, and a `Launch and wait` Logic App Custom Extension.\nThe Logic App used a System-Assigned Managed Identity to issue Intune `retire` on corporate mobile devices and open a ServiceNow laptop-retrieval ticket.",
-        result: "During 14 involuntary terminations over 6 months, SOC executed containment in under 45 seconds via Graph API `POST /activate`, with CAE rejecting Exchange/Teams sessions immediately.",
+        result: "During 14 involuntary terminations over 6 months, SOC started containment straight away via Graph API `POST /activate` instead of waiting for the 3-hour schedule, with CAE rejecting Exchange/Teams sessions immediately.",
       },
       {
         title: "3,000-Person Software Company Eliminating Mover Privilege Creep",
@@ -1232,7 +1232,7 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
         clicks: [
           '**Fix HR `employeeLeaveDateTime` UTC shift-end mapping:** Ensure Workday / SuccessFactors / HR inbound provisioning writes `employeeLeaveDateTime` in full ISO-8601 UTC (`YYYY-MM-DDTHH:mm:ssZ`) mapped to the employee\'s **local end-of-shift** (e.g. `23:00:00Z` for 5:00 PM US Central) — never midnight `00:00:00Z`.',
           '**Order atomic T+0 Leaver tasks sequentially:** Configure tasks in strict containment order: `(1) Disable user account` → `(2) Revoke all refresh tokens` (triggers CAE immediate session rejection across Exchange/SharePoint/Teams/Graph) → `(3) Remove user from all groups` → `(4) Remove all access package assignments` → `(5) Cancel all pending access package requests` → `(6) Remove all licenses`.',
-          '**Create a dedicated Hostile Leaver workflow (`Run on demand`):** Scheduled workflows evaluate every `1–3 hours`. Maintain a dedicated `LCW-Leaver-Immediate-Hostile` workflow so HR/SOC responders can select a user, click **Run on demand**, and execute all 6 containment tasks in under 60 seconds.',
+          '**Create a dedicated Hostile Leaver workflow (`Run on demand`):** Scheduled workflows evaluate every `3 hours` by default (`1–24 hours` is allowed). Maintain a dedicated `LCW-Leaver-Immediate-Hostile` workflow so HR/SOC responders can select a user, click **Run on demand**, and start all 6 containment tasks straight away (up to 10 users per run; each task still takes its own time to finish).',
         ],
         fieldTable: {
           title: 'employeeLeaveDateTime Timezone Trap & Lifecycle Execution Timing Matrix',
@@ -1241,7 +1241,7 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
             ['Naive Date-Only (`2026-12-18T00:00:00Z`)', 'New York (`UTC-5` EST)', 'Dec 17 at 7:00 PM EST (Night BEFORE last day)', 'Premature lockout 22 hours early during final workday'],
             ['Shift-End Mapped (`2026-12-18T22:00:00Z`)', 'New York (`UTC-5` EST)', 'Dec 18 at 5:00 PM EST (+ workflow schedule interval)', 'Clean end-of-shift offboarding without morning disruption'],
             ['Shift-End Mapped (`2026-12-18T07:00:00Z`)', 'Sydney (`UTC+11` AEDT)', 'Dec 18 at 6:00 PM AEDT', 'Accurate APAC end-of-day termination'],
-            ['Hostile Walk-Out (`Run on demand`)', 'Any global location', 'Immediate (<60 seconds upon click / Graph POST)', 'Bypasses 1–3h scheduler for active insider-threat containment'],
+            ['Hostile Walk-Out (`Run on demand`)', 'Any global location', 'Starts straight away on click or Graph POST (up to 10 users per run)', 'Skips the 3-hour scheduler for active insider-threat containment'],
           ],
         },
       },
@@ -1305,7 +1305,7 @@ New-MgIdentityGovernanceAccessReviewDefinition -BodyParameter @{
           body: 'If a workflow revokes refresh tokens **before** setting `AccountEnabled = false`, an active desktop Outlook/Teams client with cached credentials or WHfB can silently re-authenticate in the 2-second gap and mint a brand-new refresh token. Always place `Disable user account` as Task #1 and `Revoke all refresh tokens` as Task #2. Likewise, if converting an Exchange mailbox to a Shared Mailbox or placing Litigation Hold via Logic App, execute that task **before** `Remove all licenses` runs.',
         },
         {
-          title: 'Workflow Execution Frequency (`1–3 hours`) vs. Continuous Access Evaluation (CAE)',
+          title: 'Workflow Execution Frequency (`3 hours` by default, `1–24 hours` allowed) vs. Continuous Access Evaluation (CAE)',
           body: 'Scheduled workflows poll on your tenant\'s configured `Workflow schedule` (`1` to `24` hours, default `3` hours; reduce to `1 hour` under `Lifecycle Workflows → Workflow settings`). Once the `Disable user account` + `Revoke all refresh tokens` tasks execute, CAE-capable workloads (Exchange Online, SharePoint Online, Teams, MS Graph) reject existing access tokens in near real time instead of waiting out the remaining 60-minute JWT lifetime.',
         },
       ],
@@ -1372,7 +1372,7 @@ Get-MgIdentityGovernanceLifecycleWorkflow -All -ExpandProperty "Tasks" | ForEach
     }
 } | Format-Table -AutoSize`,
     deployPs: `Connect-MgGraph -Scopes "LifecycleWorkflows.ReadWrite.All" -NoWelcome
-# Trigger Immediate Hostile Termination ("Run on Demand" <60s) via Microsoft Graph for a target User Object ID
+# Trigger Immediate Hostile Termination ("Run on Demand", starts straight away) via Microsoft Graph for a target User Object ID
 $HostileLeaverWorkflowId = "<LEAVER-WORKFLOW-GUID>"
 $TerminatedUserObjectId  = "<TARGET-USER-OBJECT-ID>"
 
@@ -1462,7 +1462,7 @@ Invoke-MgGraphRequest -Method POST -Uri $ActivateUri -Body $Payload`,
           title: 'SSPR Method Security Rating & Hardened Enterprise Configuration',
           headers: ['Verification Method', 'SSPR Usable?', 'Attack Surface / Weakness', 'Enterprise Recommendation'],
           rows: [
-            ['Microsoft Authenticator Push / OATH Code', 'Yes (Strong)', 'Resistant to telecom SIM-swap; Number Matching enforced', '**Enable** as primary Gate #1 across all users'],
+            ['Microsoft Authenticator Push / OATH Code', 'Yes (Strong)', 'Resistant to telecom SIM-swap; Number Matching enforced. Authenticator and OATH tokens count as a single SSPR method', '**Enable** as primary Gate #1, and pair it with a second method of a different kind'],
             ['FIDO2 Passkey', 'MFA/Sign-In Only', 'Replaces password directly rather than resetting it', '**Enable** passwordless sign-in so users rarely need SSPR'],
             ['Email (Alternate / Personal)', 'Yes (Medium-Weak)', 'Compromised personal Gmail/Yahoo resets corporate password if 1-gate', 'Allow **only** when `Methods required = 2` (paired with Authenticator)'],
             ['Mobile Phone (SMS / Voice)', 'Yes (Weak)', 'Vulnerable to SS7 interception & carrier SIM-swapping', 'Restrict via Unified Auth Methods; never allow as sole 1-gate SSPR'],
@@ -1544,7 +1544,7 @@ Invoke-MgGraphRequest -Method POST -Uri $ActivateUri -Body $Payload`,
       },
       {
         issue: "User enrolled in SSPR attempts reset at `passwordreset.microsoftonline.com` and sees \"You haven't registered for password reset\"",
-        cause: "Tenant requires **2 methods** for SSPR, while the user only enrolled **1 method** (e.g. Authenticator only, with no second phone/email/OATH token), or their registered method is disabled for SSPR in Unified Authentication Methods.",
+        cause: "Tenant requires **2 methods** for SSPR, while the user only enrolled **1 method** (e.g. Authenticator only, with no phone or email). Microsoft Authenticator, software OATH tokens and hardware OATH tokens all count as **one** SSPR method together, so Authenticator plus an OATH token is still only one, or their registered method is disabled for SSPR in Unified Authentication Methods.",
         fix: "Check `Users → [User] → Authentication methods → Usable authentication methods` blade (which explicitly flags `Usable for MFA` vs `Usable for SSPR`) and issue a 1-hour One-Time TAP so the user can enroll a second strong method at `https://aka.ms/mysecurityinfo`.",
         verify: "Run `Get-MgReportAuthenticationMethodUserRegistrationDetail -Filter \"userPrincipalName eq '<upn>'\"` and confirm `IsSsprCapable` is `True`.",
       },
@@ -1641,11 +1641,11 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/polic
       },
       {
         heading: "Licensing, Limits, and Operational Requirements",
-        body: "**Windows Hello for Business** and **Entra CBA** are included in **Entra ID Free**, while **Phishing-Resistant MFA Authentication Strengths** in Conditional Access require **Entra ID P1** (or P2). Cloud Kerberos Trust requires **Windows Server 2016 or later** Domain Controllers (for partial TGT exchange) and **Windows 10/11** clients with line-of-sight to a DC when accessing on-premises resources. For **Entra CBA**, every uploaded Root and Intermediate CA must publish an unauthenticated **HTTP (port 80)** `CRL URL` reachable from the public internet—HTTPS-only or internal `.local`/LDAP CRLs cause Entra CBA to fail closed (`AADSTS50017`).",
+        body: "**Windows Hello for Business** and **Entra CBA** are included in **Entra ID Free**, while **Phishing-Resistant MFA Authentication Strengths** in Conditional Access require **Entra ID P1** (or P2). Cloud Kerberos Trust requires **Windows Server 2016 or later** Domain Controllers (for partial TGT exchange) and **Windows 10/11** clients with line-of-sight to a DC when accessing on-premises resources. For **Entra CBA**, every uploaded Root and Intermediate CA needs one internet-reachable `CRL URL`. Entra accepts HTTP or HTTPS, but Microsoft recommends plain **HTTP** to avoid delays and circular certificate checks. The CRL must be under **20 MB** and download within **10 seconds**. Internal `.local` or LDAP CRLs can't be reached, so CBA fails (for example `AADSTS500173` unable to download, or `AADSTS2205012` timed out).",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
-        body: "A common misconception is that WHfB Cloud Kerberos Trust requires AD FS or an internal enterprise PKI for user certificates; in fact, it requires only standard DC `Kerberos Authentication` certificates and the `AzureADKerberos` object, working immediately after PIN setup with zero 30-minute Connect Sync wait. Another misconception is that Entra CBA with `PrincipalName` binding is automatically safe; any misconfigured sub-CA template (`ESC1`) can spoof SAN UPNs. As design guidance, standardize on **Cloud Kerberos Trust** for all Windows 10/11 endpoints, host CBA CRLs on a resilient public HTTP endpoint (such as Azure Blob Storage or CDN), and enforce **High-Affinity** bindings (`SKI` or `SHA1PublicKey`)—especially for all privileged administrators.",
+        body: "A common misconception is that WHfB Cloud Kerberos Trust requires AD FS or an internal enterprise PKI for user certificates; in fact, it is the only hybrid Windows Hello model that needs **no certificates at all** (not even domain controller certificates), just Microsoft Entra Kerberos and the `AzureADKerberos` object, working immediately after PIN setup with zero 30-minute Connect Sync wait. Another misconception is that Entra CBA with `PrincipalName` binding is automatically safe; any misconfigured sub-CA template (`ESC1`) can spoof SAN UPNs. As design guidance, standardize on **Cloud Kerberos Trust** for all Windows 10/11 endpoints, host CBA CRLs on a resilient public HTTP endpoint (such as Azure Blob Storage or CDN), and enforce **High-Affinity** bindings (`SKI` or `SHA1PublicKey`)—especially for all privileged administrators.",
       },
     ],
     examples: [
@@ -1714,7 +1714,7 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/polic
         ],
         clicks: [
           '**Eliminate federated ADFS smart-card farms with native Entra CBA:** Upload your trusted Root CA and all issuing Intermediate CA `.cer` files into Entra\'s native **Public Key Infrastructure (PKI)** trust store (`Protection → Security Center → Public key infrastructure`) so PIV/CAC smart cards and YubiKey PIV certificates authenticate **directly against Entra ID** with zero ADFS servers.',
-          '**Publish unauthenticated HTTP CRLs on the public internet:** Entra ID\'s cloud CBA validators fetch every CA\'s **Certificate Revocation List (`CRL URL`)** and optional `Delta CRL URL` directly over **HTTP (Port 80)** from the public internet. If your CRL points to an internal-only `http://pki.corp.local/...` or `ldap:///CN=...` CDP, **100% of CBA logins fail closed** (`AADSTS50017` / `CRL download failed`).',
+          '**Publish unauthenticated HTTP CRLs on the public internet:** Entra ID\'s cloud CBA validators fetch every CA\'s **Certificate Revocation List (`CRL URL`)** and optional `Delta CRL URL` from the public internet. Entra supports HTTP or HTTPS but recommends **HTTP**. Keep the CRL under 20 MB so it downloads within 10 seconds. If your CRL points to an internal-only `http://pki.corp.local/...` or `ldap:///CN=...` CDP, **every CBA login with that CA fails** (`AADSTS500173` unable to download the CRL).',
           '**Map hardware PIV Policy OIDs to `Multi-factor authentication`:** Under `Certificate-based authentication → Configure`, set default protection level to `Single-factor` or `Multi-factor`, and create custom **Authentication binding rules** requiring your hardware smart-card Certificate Policy OID (e.g. `2.16.840.1.101.3.2.1.3.13` FIPS PIV auth) before satisfying `Phishing-resistant MFA` Conditional Access strengths.',
         ],
       },
@@ -1785,10 +1785,10 @@ Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/polic
     },
     troubleshootingFixes: [
       {
-        issue: "Entra CBA sign-in fails immediately with `AADSTS50017` or `Certificate revocation check failed`",
-        cause: "The `CRL URL` configured on the uploaded CA in Entra PKI is unreachable over public unauthenticated HTTP (e.g. `https://` only, internal `.local` hostname, firewall geo-block, or expired `NextUpdate` timestamp on the CRL file).",
+        issue: "Entra CBA sign-in fails with `AADSTS500173`, `AADSTS500174` or `AADSTS2205012` (CRL can't be downloaded, read or fetched in time)",
+        cause: "The `CRL URL` configured on the uploaded CA in Entra PKI is unreachable from the internet (internal `.local` hostname, firewall or geo-block, HTTP 403), too big (over 20 MB) or too slow (over 10 seconds), or the CRL file has an expired `NextUpdate` (that shows as `AADSTS500172`).",
         fix: "Test `Invoke-WebRequest -Uri \"<CRL-HTTP-URL>\"` from an external non-corporate network, confirm HTTP `200 OK` returns a valid DER-encoded `.crl` whose `NextUpdate` is in the future, and update the CA's `crlDistributionPointUrl` in Entra PKI.",
-        verify: "Check `SigninLogs` for the test user and confirm `AADSTS50017` disappears and `AuthenticationDetails` records `Certificate` with `Succeeded`.",
+        verify: "Check `SigninLogs` for the test user and confirm the `AADSTS5001xx` CRL error disappears and `AuthenticationDetails` records `Certificate` with `Succeeded`.",
       },
       {
         issue: "Smart-card CBA login fails with `AADSTS50187` / `Certificate user ID binding not found` after switching to High Affinity",

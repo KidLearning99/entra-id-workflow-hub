@@ -643,7 +643,7 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         heading: "Key Concepts: Tier-0 Plane Isolation, PHS, and Connect vs. Cloud Sync",
-        body: "**Tier-0 isolation** means on-premises `Domain Admins` and `Enterprise Admins` OUs are excluded from sync, and Entra privileged administrators remain **cloud-only** (`*.onmicrosoft.com` or dedicated admin accounts) with zero on-prem AD linkage. **Password Hash Sync (PHS)** should stay enabled alongside Federation or Pass-through Authentication so Entra ID Protection detects leaked credentials and provides cloud authentication failover if ADFS goes down. Between sync engines, **Entra Connect Sync** supports Hybrid Entra Joined computer objects and groups larger than 250,000 members, whereas **Entra Cloud Sync** uses lightweight stateless outbound TCP 443 agents with automatic multi-forest high availability."
+        body: "**Tier-0 isolation** means on-premises `Domain Admins` and `Enterprise Admins` OUs are excluded from sync, and Entra privileged administrators remain **cloud-only** (`*.onmicrosoft.com` or dedicated admin accounts) with zero on-prem AD linkage. **Password Hash Sync (PHS)** should stay enabled alongside Federation or Pass-through Authentication so Entra ID Protection detects leaked credentials and provides cloud authentication failover if ADFS goes down. Between sync engines, **Entra Connect Sync** supports groups of up to **250,000** members and unlimited objects per domain, whereas **Entra Cloud Sync** caps groups at **50,000** members and **150,000** objects per domain, but uses lightweight outbound TCP 443 agents with automatic high availability. Both can sync computer objects for Hybrid Entra Join (in Cloud Sync, turn on device sync separately)."
       },
       {
         heading: "Interactions With Intune, Entra ID Protection, and Conditional Access",
@@ -651,11 +651,11 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
       },
       {
         heading: "Licensing, Limits, and Numbers",
-        body: "**Entra Connect Sync**, **Entra Cloud Sync**, **Password Hash Sync**, and **WHfB Cloud Kerberos Trust** are included in **Entra ID Free** (and P1/P2). Intune MDM deployment of WHfB requires **Microsoft Intune** licensing, and **Entra ID Protection** Leaked Credentials policies require **Entra ID P2**. Cloud Kerberos Trust requires **Windows 10/11** clients with line-of-sight to a **Windows Server 2016 or newer** Domain Controller over **TCP/UDP 88** (Kerberos) and **DNS**. Microsoft recommends rotating the `krbtgt_AzureAD` key every **30 days** (or at least every 180 days) via `Set-AzureADKerberosServer -RotateServerKey`. Entra Cloud Sync supports up to **250,000 members** per synced group."
+        body: "**Entra Connect Sync**, **Entra Cloud Sync**, **Password Hash Sync**, and **WHfB Cloud Kerberos Trust** are included in **Entra ID Free** (and P1/P2). Intune MDM deployment of WHfB requires **Microsoft Intune** licensing, and **Entra ID Protection** Leaked Credentials policies require **Entra ID P2**. Cloud Kerberos Trust requires **Windows 10/11** clients with line-of-sight to a **Windows Server 2016 or newer** Domain Controller over **TCP/UDP 88** (Kerberos) and **DNS**. Microsoft recommends rotating the `krbtgt_AzureAD` key every **30 days** (or at least every 180 days) via `Set-AzureADKerberosServer -RotateServerKey`. Entra Cloud Sync supports up to **50,000 members** per synced group (Connect Sync allows 250,000)."
       },
       {
         heading: "Common Misconceptions",
-        body: "A common misconception is that **Cloud Kerberos Trust** requires an on-premises Enterprise Certificate Authority (PKI) or NDES/SCEP; it does not—it replaces Certificate Trust for WHfB entirely using the virtual `AzureADKerberos` object in AD. Another misconception is that Hybrid Entra Joined devices can be synced using **Entra Cloud Sync**; Cloud Sync does not sync computer objects for Hybrid Join, so organizations needing Hybrid Join must use Entra Connect Sync or transition to cloud-native Entra Join with Cloud Kerberos Trust. Finally, admins sometimes believe disabling sync for an admin OU is enough without enabling `BlockSoftMatch`, leaving cloud-only admins vulnerable if an attacker creates a matching SMTP address on-premises."
+        body: "A common misconception is that **Cloud Kerberos Trust** requires an on-premises Enterprise Certificate Authority (PKI) or NDES/SCEP; it does not—it replaces Certificate Trust for WHfB entirely using the virtual `AzureADKerberos` object in AD. Another misconception is that Hybrid Entra Join forces you to keep **Entra Connect Sync**. Cloud Sync now has **device sync** (turned off by default) that syncs AD computer objects for Hybrid Join. The catch is that the guided Connect-to-Cloud Sync migration tool still treats device sync as a blocker, so plan that part by hand. Finally, admins sometimes believe disabling sync for an admin OU is enough without enabling `BlockSoftMatch`, leaving cloud-only admins vulnerable if an attacker creates a matching SMTP address on-premises."
       },
       {
         heading: "Design Guidance: Moving From Hybrid Join to Cloud-Native With Cloud Trust",
@@ -710,8 +710,8 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
           rows: [
             ['High Availability', 'Active + Staging Server (Manual failover)', '3+ Active Stateless Agents (Automatic HA)'],
             ['Disconnected Multi-Forest / M&A', 'Requires LDAP/network line-of-sight', 'Supported (Outbound TCP 443 agent per forest)'],
-            ['Hybrid Entra Joined Devices', 'Supported (Syncs computer objects)', 'Not supported (Pair Connect or migrate to Entra Joined)'],
-            ['Large Groups (>50k–250k members)', 'Supported (No Cloud Sync 250k group cap)', 'Up to 250,000 members per group'],
+            ['Hybrid Entra Joined Devices', 'Supported (Syncs computer objects)', 'Supported once device sync is turned on (off by default)'],
+            ['Large Groups (>50k–250k members)', 'Supported (up to 250,000 members)', 'Not supported (50,000 members per group)'],
           ],
         },
       },
@@ -804,9 +804,9 @@ New-MgIdentityConditionalAccessPolicy -BodyParameter @{
         verify: "Run `Get-MgOrganization | Select OnPremisesLastPasswordSyncDateTime` and confirm the timestamp updates within the last 10 minutes.",
       },
       {
-        issue: "Entra Cloud Sync cannot sync Hybrid Entra Joined computer objects",
-        cause: "Entra Cloud Sync does not support syncing AD computer objects for Hybrid Entra Join.",
-        fix: "Use **Entra Connect Sync** for Hybrid Entra Joined devices, or transition workstations to cloud-native **Entra Joined** with Cloud Kerberos Trust.",
+        issue: "Devices stop showing as Hybrid Entra Joined after moving an OU to Entra Cloud Sync",
+        cause: "Cloud Sync device sync is turned off by default, so the AD computer objects in that OU are no longer synced to Entra.",
+        fix: "Turn on **device sync** in the Cloud Sync configuration (provisioning agent 1.1.1107 or later, and a service connection point set up), or keep that OU in **Entra Connect Sync** until you do.",
         verify: "Check `Entra → Devices → All devices` and confirm `Join type` reflects `Microsoft Entra joined` (or `Hybrid` if Connect Sync is used).",
       },
       {
@@ -843,11 +843,11 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/directo
       },
       {
         heading: "How Lifecycle Workflows, Access Packages, and Access Reviews Work Under the Hood",
-        body: "**Lifecycle Workflows** evaluate user objects on a recurring **1-to-3 hour** schedule (by default every 3 hours) against HR-driven attributes such as `employeeHireDate` and `employeeLeaveDateTime`, or user-property changes for Movers. When conditions match, the engine executes ordered built-in tasks—enabling accounts, generating and emailing a **Temporary Access Pass (TAP)** to the manager, calling `revokeSignInSessions`, removing groups/teams, or triggering custom Azure Logic Apps. **Access Packages** group Security Groups, M365 Groups, Enterprise Apps, and SharePoint sites into a Catalog with multi-stage approval workflows and fixed expiration timers. **Access Reviews** evaluate target group or role memberships, surface `No sign-in within 30 days` recommendations, and apply `Remove access` automatically when `AutoApplyDecisionsEnabled = true`."
+        body: "**Lifecycle Workflows** evaluate user objects on a recurring schedule (every **3 hours** by default, and you can set **1 to 24 hours**) against HR-driven attributes such as `employeeHireDate` and `employeeLeaveDateTime`, or user-property changes for Movers. When conditions match, the engine executes ordered built-in tasks—enabling accounts, generating and emailing a **Temporary Access Pass (TAP)** to the manager, calling `revokeSignInSessions`, removing groups/teams, or triggering custom Azure Logic Apps. **Access Packages** group Security Groups, M365 Groups, Enterprise Apps, and SharePoint sites into a Catalog with multi-stage approval workflows and fixed expiration timers. **Access Reviews** evaluate target group or role memberships, surface `No sign-in within 30 days` recommendations, and apply `Remove access` automatically when `AutoApplyDecisionsEnabled = true`."
       },
       {
         heading: "Key Concepts: UTC Leave Timestamps, Run On Demand, and SoD",
-        body: "Lifecycle Workflows compare `employeeLeaveDateTime` strictly in **UTC ISO-8601** format (`YYYY-MM-DDTHH:MM:SSZ`). Writing midnight UTC (`T00:00:00Z`) for a North American employee disables their account the evening before their final shift, so HR provisioning must write the shift-end UTC timestamp (for example `T23:00:00Z`). For immediate terminations that cannot wait for the 1-to-3 hour scheduler, admins click **Run on demand** to execute the Leaver workflow within seconds. In Entitlement Management, **Separation of Duties (SoD)** marks conflicting Access Packages as `Incompatible access packages`, blocking a user from holding both simultaneously (such as `Vendor Master Creation` and `AP Payment Approval`)."
+        body: "Lifecycle Workflows compare `employeeLeaveDateTime` strictly in **UTC ISO-8601** format (`YYYY-MM-DDTHH:MM:SSZ`). Writing midnight UTC (`T00:00:00Z`) for a North American employee disables their account the evening before their final shift, so HR provisioning must write the shift-end UTC timestamp (for example `T23:00:00Z`). For immediate terminations that cannot wait for the next scheduled run, admins click **Run on demand** to start the Leaver workflow straight away (for up to 10 users at a time). In Entitlement Management, **Separation of Duties (SoD)** marks conflicting Access Packages as `Incompatible access packages`, blocking a user from holding both simultaneously (such as `Vendor Master Creation` and `AP Payment Approval`)."
       },
       {
         heading: "Interactions With HR Provisioning, Conditional Access, PIM, and TAP",
@@ -859,7 +859,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/directo
       },
       {
         heading: "Common Misconceptions",
-        body: "A frequent misconception is that setting `employeeLeaveDateTime` in HR disables a user at the exact minute of their shift end. Because scheduled Lifecycle Workflows run on a 1-to-3 hour cadence, immediate involuntary terminations require **Run on demand** (or an HR webhook calling Graph `Run`). Another misconception is that disabling a user account immediately terminates active Microsoft 365 sessions; without `revokeSignInSessions` (included in Leaver workflows), existing access tokens can remain valid briefly until token expiry or Continuous Access Evaluation (CAE) revocation. Finally, admins sometimes apply Access Reviews with `If reviewers don't respond = Remove access` to all groups including Break-Glass exclusion groups, inadvertently stripping emergency access."
+        body: "A frequent misconception is that setting `employeeLeaveDateTime` in HR disables a user at the exact minute of their shift end. Because scheduled Lifecycle Workflows run on a schedule (every 3 hours by default), immediate involuntary terminations require **Run on demand** (or an HR webhook calling Graph `Run`). Another misconception is that disabling a user account immediately terminates active Microsoft 365 sessions; without `revokeSignInSessions` (included in Leaver workflows), existing access tokens can remain valid briefly until token expiry or Continuous Access Evaluation (CAE) revocation. Finally, admins sometimes apply Access Reviews with `If reviewers don't respond = Remove access` to all groups including Break-Glass exclusion groups, inadvertently stripping emergency access."
       },
       {
         heading: "Design Guidance: Automating JML Without Breaking Emergency Access",
@@ -969,7 +969,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/directo
         },
         {
           title: 'Use "Run On Demand" for Immediate Terminations',
-          body: 'Scheduled Lifecycle Workflows evaluate on a 1–3 hour cadence. For an immediate termination, open the Leaver workflow and run `Run on demand` to disable the account and revoke sessions immediately.',
+          body: 'Scheduled Lifecycle Workflows evaluate on a scheduled cadence (every 3 hours by default). For an immediate termination, open the Leaver workflow and run `Run on demand` to disable the account and revoke sessions immediately.',
         },
       ],
     },
@@ -988,7 +988,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/directo
       },
       {
         issue: "Immediate termination requires disabling access right now, but the Leaver workflow hasn't run yet",
-        cause: "Scheduled Lifecycle Workflows run on a 1-to-3 hour cadence rather than instantaneously.",
+        cause: "Scheduled Lifecycle Workflows run on a schedule (every 3 hours by default) rather than instantaneously.",
         fix: "Open `Identity governance → Lifecycle workflows → [Leaver Workflow]`, select `Run on demand`, and target the departing user.",
         verify: "Check `Workflow history → User processing results` within 60 seconds to confirm `Disable user account` and `Revoke refresh tokens` succeeded.",
       },

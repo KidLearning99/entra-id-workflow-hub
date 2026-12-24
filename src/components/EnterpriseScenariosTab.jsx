@@ -116,6 +116,7 @@ function SourcesFooter({ sc }) {
             ))}
           </ul>
           <p className="text-[0.7rem] text-slate-500">Written in our own words from these sources. Organisation names are made up.</p>
+          {sc.communityNote && <p className="text-[0.7rem] text-slate-400">{sc.communityNote}</p>}
         </div>
       )}
       {lc && (

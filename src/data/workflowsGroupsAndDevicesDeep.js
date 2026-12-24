@@ -27,7 +27,7 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
       },
       {
         heading: "Licensing, Scale Limits, and Rule Ceilings",
-        body: "Dynamic membership requires **Microsoft Entra ID P1 or P2** (or a bundle such as Microsoft 365 E3, E5, or Business Premium) for every unique user who is a member of one or more dynamic groups; dynamic device groups also require P1/P2 licensing in the tenant. A single dynamic rule has a hard maximum length of **3,072 characters**; the portal's visual rule builder supports up to **5 expressions**, while the raw `Rule syntax` editor supports unlimited expressions within the 3,072-character limit. Tenants can create up to **15,000** dynamic groups by default. Rules using `user.memberOf` have stricter limits: at most **50** source groups per rule, **500** `memberOf` dynamic groups per tenant, no combining with other attribute operators, and no chaining to another `memberOf` dynamic group.",
+        body: "Dynamic membership requires **Microsoft Entra ID P1 or P2** (or a bundle such as Microsoft 365 E3, E5, or Business Premium) for every unique user who is a member of one or more dynamic groups; dynamic device groups also require P1/P2 licensing in the tenant. A single dynamic rule has a hard maximum length of **3,072 characters**; the portal's visual rule builder supports up to **5 expressions**, while the raw `Rule syntax` editor supports unlimited expressions within the 3,072-character limit. Tenants can create up to **15,000** dynamic groups by default. Rules using `user.memberOf` now run as **MemberOf Next** (preview), because the older memberOf preview ended on November 3, 2026. MemberOf Next needs Microsoft Entra ID Governance and the group set to **Standard** priority. Its limits: at most **50** source groups per rule, **1,000** MemberOf Next and Transitive Reports To groups per tenant combined, only direct members of each source group, source groups must have assigned membership (not dynamic), and membership updates twice a day. You can combine it with other expressions, but not with `-match` or `-notMatch`.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
@@ -148,8 +148,8 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
       ],
       nuances: [
         {
-          title: 'memberOf Dynamic Rule Preview Limitations (Read Before Using)',
-          body: 'Rules using `user.memberOf -any (group.objectId -in ["<GUID>"])` have four strict limits: (1) cannot combine with any other attribute operator (like `user.department`) in the same rule, (2) does **not** evaluate nested groups recursively, (3) caps at `50` source groups per rule (`500` `memberOf` dynamic groups per tenant), and (4) cannot reference another `memberOf` dynamic group.',
+          title: 'MemberOf Next Limitations (Read Before Using)',
+          body: 'Rules using `user.memberOf -any (group.objectId -in ["<GUID>"])` now run as MemberOf Next (preview), which needs Microsoft Entra ID Governance and Standard priority. (1) You can combine it with other expressions like `user.accountEnabled`, but not with `-match` or `-notMatch`, (2) it does **not** include members of nested groups, (3) it caps at `50` source groups per rule (`1,000` MemberOf Next and Transitive Reports To groups per tenant combined), (4) source groups must have assigned membership, so a dynamic group cannot be a source, and (5) membership updates twice a day, so do not use it where access must change straight away.',
         },
         {
           title: 'On-Premises extensionAttribute1..15 Mapping in Cloud Rules',
@@ -189,10 +189,10 @@ export const GROUPS_AND_DEVICES_DEEP_WORKFLOWS = [
         verify: "Confirm `Membership type` dropdown offers `Dynamic User` and `Dynamic Device` once `Role-assignable` is set to `No`.",
       },
       {
-        issue: "`user.memberOf` dynamic rule fails to save when combined with `(user.accountEnabled -eq true)`",
-        cause: "Entra ID prohibits combining `user.memberOf` with any other attribute operator, and limits each rule to 50 source groups.",
-        fix: "Keep the `user.memberOf` rule standalone (`user.memberOf -any (group.objectId -in [\"<GUID>\"])`) and enforce `accountEnabled` / `userType` on the source groups.",
-        verify: "Save the standalone `memberOf` rule and confirm `Dynamic rule processing status` reaches `Succeeded` on the group `Overview` blade.",
+        issue: "`user.memberOf` dynamic rule won't save, or saves but never fills",
+        cause: "MemberOf Next needs Microsoft Entra ID Governance and the group set to Standard priority. It also refuses more than 50 source groups, a dynamic group as a source, and the `-match` or `-notMatch` operators.",
+        fix: "Check the tenant has ID Governance, set the group to Standard priority, use only assigned source groups (50 at most), and swap any `-match` for `-eq` or `-startsWith`. Combining with `(user.accountEnabled -eq true)` is allowed now.",
+        verify: "Rule validation does not work for MemberOf Next, so wait for the next twice-daily update and check **Last membership change** on the group `Overview` blade.",
       },
       {
         issue: "Members were not added or removed for 12+ hours after an HR sync completed",
@@ -248,7 +248,7 @@ $Grp = New-MgGroup -BodyParameter @{
       },
       {
         heading: "Key Concepts: SKUs, Service Plans, UsageLocation, and Error States",
-        body: "Every Microsoft product SKU (for example `SPE_E5` for Microsoft 365 E5) contains dozens of granular service plans (such as `EXCHANGE_S_ENTERPRISE`, `MCOSTANDARD`, and `INTUNE_A`). GBL requires every target user to have a valid two-letter ISO 3166-1 alpha-2 `UsageLocation` (such as `US`, `GB`, or `AU`) before regional telecom or compliance service plans can activate. If a license assignment fails, `licenseAssignmentStates` records `State = Error` alongside a specific error string: `CountViolation` (insufficient available seats), `MutuallyExclusiveViolation` (conflicting plans across SKUs), `DependencyViolation` (a required prerequisite plan was unchecked), or `UsageLocation` missing. Failed assignments sit in an error state until the underlying condition is fixed and reprocessed.",
+        body: "Every Microsoft product SKU (for example `SPE_E5` for Microsoft 365 E5) contains dozens of granular service plans (such as `EXCHANGE_S_ENTERPRISE`, `MCOSTANDARD`, and `INTUNE_A`). Every licensed user needs a two-letter ISO 3166-1 alpha-2 `UsageLocation` (such as `US`, `GB`, or `AU`). With group-based licensing, a user who has none gets the **tenant's** location, which can be wrong for staff in other countries, and assignment fails if a service isn't offered in that location. If a license assignment fails, `licenseAssignmentStates` records `State = Error` alongside a specific error string: `CountViolation` (insufficient available seats), `MutuallyExclusiveViolation` (conflicting plans across SKUs), `DependencyViolation` (a required prerequisite plan was unchecked), or a usage location where the service isn't available. Failed assignments sit in an error state until the underlying condition is fixed and reprocessed.",
       },
       {
         heading: "Interactions with Exchange Online, Teams, Intune, and Purview",
@@ -335,7 +335,7 @@ $Grp = New-MgGroup -BodyParameter @{
           headers: ['GBL Error State', 'Root Cause', 'Exact Sysadmin Fix'],
           rows: [
             ['`CountViolation`', 'Purchased SKU seats exhausted (`ConsumedUnits >= PrepaidUnits`)', 'Procure additional seats or purge disabled users, then click **`Reprocess`**'],
-            ['`UsageLocation` Missing', 'User\'s 2-letter ISO `UsageLocation` (`"AU"`, `"US"`) is `null`', 'Populate `UsageLocation` (or AD `msExchUsageLocation`); GBL auto-retries'],
+            ['Usage location not allowed', 'The user\'s `UsageLocation` (or the tenant location GBL falls back to when it is empty) is a country where the service isn\'t offered', 'Set the correct `UsageLocation` (or AD `msExchUsageLocation`), or remove the user from the licence group'],
             ['`MutuallyExclusiveViolation`', 'Two groups enable incompatible plans (e.g. `EXO Plan 1` + `EXO Plan 2`)', 'Uncheck `Exchange Online (Plan 1)` on the lower-tier SKU group so `Plan 2` wins'],
             ['`DependencyViolation`', 'Admin unchecked a prerequisite plan required by another checked plan', 'Re-enable prerequisite service plan (e.g. `SharePoint` / `Entra ID P1`) in SKU options'],
           ],
@@ -354,7 +354,7 @@ $Grp = New-MgGroup -BodyParameter @{
           tag: 'DATA RETENTION GUARDRAIL',
           color: 'rose',
           item: 'Enable Purview Retention / Litigation Hold BEFORE Auto-Stripping Leaver E3/E5 Licenses',
-          note: 'When a leaver drops out of `SG-LIC-M365-E5` on termination day, their Exchange mailbox becomes soft-deleted (purged after **30 days**) unless covered by a Purview Retention Policy or Litigation Hold (which preserves it permanently as an **Inactive Mailbox** at zero license cost).',
+          note: 'When a leaver drops out of `SG-LIC-M365-E5` on termination day, their Exchange mailbox is disconnected and kept for **30 days** (another 30 if Exchange delicensing resiliency is turned on), then deleted for good. A mailbox on hold cannot be disconnected this way: removing the licence errors, and it becomes an **Inactive Mailbox** (no licence needed) only once the user account itself is deleted.',
         },
       ],
       nuances: [
@@ -670,7 +670,7 @@ New-MgGroup -BodyParameter @{
       },
       {
         heading: "Key Concepts: Group.Unified, Blocked Words, and Silent Auto-Renewal",
-        body: "It is important to distinguish the portal toggle `Users can create security groups` (`AuthorizationPolicy.DefaultUserRolePermissions.AllowedToCreateSecurityGroups`) from `Group.Unified`, because the portal toggle in `Groups -> Settings -> General` does not stop Teams or Planner from creating Microsoft 365 groups. Naming policies support custom text and Entra user attributes (`[Department]`, `[Company]`, `[CountryOrRegion]`, `[Office]`), plus a CSV list of up to **5,000 blocked words** (case-insensitive substring checks). Group Expiration sets a lifetime (commonly 180 or 365 days) and sends renewal emails 30, 15, and 1 day before expiration only if the group had zero qualifying activity during that period.",
+        body: "It is important to distinguish the portal toggle `Users can create security groups` (`AuthorizationPolicy.DefaultUserRolePermissions.AllowedToCreateSecurityGroups`) from `Group.Unified`, because the portal toggle in `Groups -> Settings -> General` does not stop Teams or Planner from creating Microsoft 365 groups. Naming policies support custom text and Entra user attributes (`[Department]`, `[Company]`, `[CountryOrRegion]`, `[Office]`), plus a CSV list of up to **5,000 blocked words** (case-insensitive, and only an exact match blocks a name, so blocking `lass` doesn't block `Class`). Group Expiration sets a lifetime (commonly 180 or 365 days) and sends renewal emails 30, 15, and 1 day before expiration only if the group had zero qualifying activity during that period.",
       },
       {
         heading: "Interactions with Teams, SharePoint, Copilot, and Purview",
@@ -678,7 +678,7 @@ New-MgGroup -BodyParameter @{
       },
       {
         heading: "Licensing, Limits, and Exempt Roles",
-        body: "M365 Group creation restriction, Group Naming Policy (both prefix/suffix and custom blocked words), and Group Expiration Policy all require **Microsoft Entra ID P1 or P2** for every user who is a member of governed M365 groups or allowed to create groups. The custom blocked words list supports up to **5,000 words**, and the `Selected` pilot scope for Group Expiration supports up to **500 groups** before switching to `All`. Certain privileged roles—`Global Administrator`, `Groups Administrator`, `User Administrator`, and `Partner Tier 1/2 Support`—are automatically exempt from both M365 Group creation restrictions and Naming Policy / Blocked Words enforcement so IT can provision official workspaces.",
+        body: "M365 Group creation restriction, Group Naming Policy (both prefix/suffix and custom blocked words), and Group Expiration Policy all require **Microsoft Entra ID P1 or P2** for every user who is a member of governed M365 groups or allowed to create groups. The custom blocked words list supports up to **5,000 words**, and the `Selected` pilot scope for Group Expiration supports up to **500 groups** before switching to `All`. Admin roles such as `Global Administrator`, `Groups Administrator` and `User Administrator` can still create groups when creation is restricted. The naming policy and blocked words exemption is narrower: only `Global Administrator` and `User Administrator` (plus `Partner Tier 1/2 Support`) are exempt. A `Groups Administrator` still gets the prefix, suffix and blocked words check.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
@@ -753,7 +753,7 @@ New-MgGroup -BodyParameter @{
           rows: [
             ['**Security Group Creation**', '`AuthorizationPolicy` (`AllowedToCreateSecurityGroups`)', 'Set to **`$false`** — prevents employees from creating shadow security groups'],
             ['**M365 Group / Teams Creation**', '`Group.Unified` (`EnableGroupCreation` + `AllowedGroupId`)', '`EnableGroupCreation = false`; allow only trained `SG-Allowed-TeamsCreators` (or IT Request Bot)'],
-            ['**Naming Policy & Blocked Words**', '`Groups → Naming policy` (P1 required)', 'Prefix `TEAM_[GroupName]_[Department]` + block `CEO, HR, Payroll, SOC` (`Global/Groups/User Admins` are exempt)'],
+            ['**Naming Policy & Blocked Words**', '`Groups → Naming policy` (P1 required)', 'Prefix `TEAM_[GroupName]_[Department]` + block `CEO, HR, Payroll, SOC` (`Global` and `User Admins` are exempt; `Groups Admins` are not)'],
             ['**Group Expiration Lifetime**', '`Groups → Expiration` (`180` or `365` days)', '**`180` or `365` days**; active Teams/SPO/Outlook workspaces **auto-renew silently** with zero owner clicks'],
             ['**Ownerless Fallback Contact**', '`Email contact for groups with no owners`', '`it-governance@contoso.com` (+ turn on M365 Admin Center **Ownerless Group Policy** to prompt active members)'],
           ],
@@ -802,7 +802,7 @@ New-MgGroup -BodyParameter @{
         },
         {
           title: 'Exempt Admin Roles Bypass Naming Policies Automatically',
-          body: '`Global Administrator`, `Groups Administrator`, `User Administrator`, and `Partner Tier 1/2 Support` bypass M365 Group Naming Policies and Blocked Words so IT can still provision clean executive groups like `HR@contoso.com` or `Board@contoso.com`.',
+          body: '`Global Administrator`, `User Administrator` and `Partner Tier 1/2 Support` bypass M365 Group Naming Policies and Blocked Words. `Groups Administrator` does not. This lets IT provision clean executive groups like `HR@contoso.com` or `Board@contoso.com`.',
         },
       ],
     },
@@ -821,7 +821,7 @@ New-MgGroup -BodyParameter @{
       },
       {
         issue: "Naming policy prefix `GRP_` was not applied when an IT admin created a new Microsoft 365 group",
-        cause: "Users holding `Global Administrator`, `Groups Administrator`, or `User Administrator` are automatically exempt from M365 Group naming policies and blocked words.",
+        cause: "Users holding `Global Administrator` or `User Administrator` are automatically exempt from M365 Group naming policies and blocked words. (`Groups Administrator` is not exempt.)",
         fix: "Test the naming policy using a standard non-admin user who is a member of `GroupCreationAllowedGroupId`, or manually include the desired prefix when creating groups as an admin.",
         verify: "Have a non-admin member of `SG-Allowed-TeamsCreators` create a test Team and confirm `DisplayName` automatically receives the configured prefix/suffix.",
       },
@@ -910,7 +910,7 @@ if ($Existing) {
       },
       {
         heading: "Licensing, Object Permanence, and Deletion Authority",
-        body: "Device registration and Entra Join are included in **Entra ID Free**, while Conditional Access device-compliance enforcement and Dynamic Device Groups require **Entra ID P1/P2** plus **Microsoft Intune**. Unlike users and M365 groups, **Entra device objects have no soft-delete recycle bin**: deleting a device in Entra is immediately permanent. Deletion authority depends on `TrustType`: `Workplace` (`Entra registered`) ghosts can be deleted directly in Entra; `AzureAd` (`Entra joined`) devices should be retired/wiped in Intune and Entra together; and `ServerAd` (`Hybrid joined`) objects must be deleted or moved out of sync scope in on-premises AD DS rather than deleted directly in Entra.",
+        body: "Device registration and Entra Join are included in **Entra ID Free**, while Conditional Access device-compliance enforcement and Dynamic Device Groups require **Entra ID P1/P2** plus **Microsoft Intune**. Device soft delete is now in **preview**: an Entra joined, hybrid joined or registered device that you delete is kept for **30 days** with its BitLocker keys and LAPS password, and you restore it with PowerShell or Microsoft Graph. Other device types, and deletes through older Azure AD Graph tools, are still permanent at once, so treat any delete as possibly final. Deletion authority depends on `TrustType`: `Workplace` (`Entra registered`) ghosts can be deleted directly in Entra; `AzureAd` (`Entra joined`) devices should be retired/wiped in Intune and Entra together; and `ServerAd` (`Hybrid joined`) objects must be deleted or moved out of sync scope in on-premises AD DS rather than deleted directly in Entra.",
       },
       {
         heading: "Common Misconceptions and Design Guidance",
@@ -1030,7 +1030,7 @@ if ($Existing) {
       },
       {
         issue: 'Admin accidentally deleted a live Entra Joined / Hybrid Joined device in Entra — user is now blocked by Compliant Device CA.',
-        cause: 'Entra device deletion is permanent (there is **no** Device Recycle Bin); local TPM key points to a dead `DeviceId`.',
+        cause: 'The device object was deleted, so the local TPM key points to a `DeviceId` that Entra no longer has as active. (With device soft delete in preview, a joined device can be restored with PowerShell or Graph within 30 days.)',
         fix: 'Open an **elevated** `cmd.exe` on the affected PC and run `dsregcmd /forcerecovery` (for Entra Joined) or `dsregcmd /leave` followed by reboot + `schtasks /Run /TN "\\Microsoft\\Windows\\Workplace Join\\Automatic-Device-Join"` (for Hybrid Joined).',
         verify: "Run `dsregcmd /status` and confirm `AzureAdJoined : YES` and `AzureAdPrt : YES`, then check Entra `Sign-in logs` (`Device info`) shows the new `Device ID` and `Compliant = Yes`.",
       },
@@ -1299,7 +1299,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
     theory: [
       {
         heading: "What 2-Stage Stale Device Cleanup Is and the Problem It Solves",
-        body: "Over time, Microsoft Entra tenants accumulate thousands of stale device objects from retired laptops, replaced mobile phones, re-imaged VMs, and unreturned hardware. Stale devices consume per-user device quotas, distort Intune compliance and Dynamic Device Group metrics, and—if still enabled—retain valid cryptographic trust relationships. However, deleting stale device objects immediately at 90 days of inactivity is dangerous because **Entra ID has no recycle bin for devices**. Deleting a device permanently destroys its escrowed BitLocker recovery keys and Cloud LAPS passwords, and breaks Windows Autopilot if the object carries a `[ZTDID]` hardware hash. A 2-stage cleanup—disabling at Day 90 and deleting only at Day 120+—revokes access immediately while preserving a 30-day recovery safety net.",
+        body: "Over time, Microsoft Entra tenants accumulate thousands of stale device objects from retired laptops, replaced mobile phones, re-imaged VMs, and unreturned hardware. Stale devices consume per-user device quotas, distort Intune compliance and Dynamic Device Group metrics, and—if still enabled—retain valid cryptographic trust relationships. However, deleting stale device objects immediately at 90 days of inactivity is dangerous because device soft delete is only a **preview** (a 30-day window, restore by PowerShell or Graph only, and some device types skip it). A hard delete permanently destroys its escrowed BitLocker recovery keys and Cloud LAPS passwords, and breaks Windows Autopilot if the object carries a `[ZTDID]` hardware hash. A 2-stage cleanup—disabling at Day 90 and deleting only at Day 120+—revokes access immediately while preserving a 30-day recovery safety net.",
       },
       {
         heading: "How ApproximateLastSignInDateTime and Disable Quarantine Work",
@@ -1366,7 +1366,7 @@ Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{
           },
         ],
         clicks: [
-          '**NEVER Delete Immediately at Day 90:** Entra ID has **zero Recycle Bin for deleted device objects**—deleting an encrypted laptop sitting in a drawer during parental/medical leave permanently destroys its **BitLocker recovery keys** and **Cloud LAPS password**!',
+          '**NEVER Delete Immediately at Day 90:** Device soft delete is only a preview with a 30-day window, and some device types skip it. After a hard delete, an encrypted laptop sitting in a drawer during parental or medical leave loses its **BitLocker recovery keys** and **Cloud LAPS password** for good. Disable first and wait.',
           '**Disable First (`AccountEnabled = $false`):** Disabling immediately revokes the device\'s **Primary Refresh Token (PRT)** and blocks Conditional Access while keeping BitLocker & LAPS keys 100% recoverable if the laptop powers back on.',
           '**Exclude Protected Cohorts:** Filter out Windows Autopilot `[ZTDID]` pre-staged records and on-prem `ServerAd` Hybrid Joined objects (manage Hybrid cleanup in on-prem AD DS).',
         ],

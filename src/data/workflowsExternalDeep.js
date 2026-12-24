@@ -455,7 +455,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       },
       {
         heading: "Interactions With Conditional Access, Dynamic Groups, Exchange, and Teams",
-        body: "Cross-Tenant Synchronization provisions **user objects only**—it does not sync groups, passwords, or device objects. To grant target-tenant applications or Microsoft 365 licenses automatically, map a marker such as `department` or `extensionAttribute1` (for example, `\"SyncFromTenantA\"`) on synced users and target them with **Dynamic User Groups** in the Target tenant. Pair Cross-Tenant Sync with **Inbound MFA Trust** (and optionally Inbound Device Trust for sister tenants) in Cross-Tenant Access Settings so users satisfy Target Conditional Access using their home-tenant MFA and Intune-compliant devices. In Exchange Online and Teams, `showInAddressList = True` makes synced members discoverable in Outlook Web within minutes and cached desktop OAB within 24 hours."
+        body: "Cross-Tenant Synchronization provisions **users and security groups** (group sync needs Microsoft Entra ID Governance or Entra Suite). It does not sync passwords, devices, contacts, Microsoft 365 groups, distribution lists or nested groups. Without group sync, to grant target-tenant applications or Microsoft 365 licenses automatically, map a marker such as `department` or `extensionAttribute1` (for example, `\"SyncFromTenantA\"`) on synced users and target them with **Dynamic User Groups** in the Target tenant. Pair Cross-Tenant Sync with **Inbound MFA Trust** (and optionally Inbound Device Trust for sister tenants) in Cross-Tenant Access Settings so users satisfy Target Conditional Access using their home-tenant MFA and Intune-compliant devices. In Exchange Online and Teams, `showInAddressList = True` makes synced members discoverable in Outlook Web within minutes and cached desktop OAB within 24 hours."
       },
       {
         heading: "Licensing, Limits, and Numbers",
@@ -463,7 +463,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       },
       {
         heading: "Common Misconceptions",
-        body: "A frequent misconception is that Cross-Tenant Synchronization syncs security groups, distribution lists, or passwords between tenants. In reality, it syncs **user identities only**; authentication always routes back to the user's home tenant, and target group memberships must be driven by Dynamic User Groups or Entitlement Management. Another misconception is that deleting a user from the scoped sync group immediately hard-deletes them in the target tenant; instead, removing a user from scope **soft-deletes** (disables) the target B2B account so access is revoked cleanly. Admins also sometimes expect `Automatically redeem invitations` on only the Target side to suppress consent prompts, whereas **both** Source Outbound and Target Inbound must have it enabled."
+        body: "A frequent misconception is that Cross-Tenant Synchronization copies everything, including distribution lists and passwords. In reality, it syncs **users and, if licensed, security groups** (created as static security groups in the target, with no nested groups); authentication always routes back to the user's home tenant. Without group sync, target group memberships are driven by Dynamic User Groups or Entitlement Management. Another misconception is that deleting a user from the scoped sync group immediately hard-deletes them in the target tenant; instead, removing a user from scope **soft-deletes** the target B2B account so access is revoked cleanly. Admins also sometimes expect `Automatically redeem invitations` on only the Target side to suppress consent prompts, whereas **both** Source Outbound and Target Inbound must have it enabled."
       },
       {
         heading: "Design Guidance: Point-to-Point vs. Hub-and-Spoke vs. MTO",
@@ -582,7 +582,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       nuances: [
         {
           title: 'Groups, Devices & Passwords Never Sync—Use Extension Attributes + Dynamic Groups',
-          body: 'Cross-Tenant Sync provisions **user objects only**. To auto-assign Target Tenant apps or licenses, map `department` or `extensionAttribute1` = `"SyncFromTenantA"` on synced users, then build **Dynamic User Groups** in the Target Tenant matching `(user.extensionAttribute1 -eq "SyncFromTenantA")`.',
+          body: 'Cross-Tenant Sync provisions users, and security groups if you have ID Governance or Entra Suite. Without group sync, to auto-assign Target Tenant apps or licenses, map `department` or `extensionAttribute1` = `"SyncFromTenantA"` on synced users, then build **Dynamic User Groups** in the Target Tenant matching `(user.extensionAttribute1 -eq "SyncFromTenantA")`.',
         },
         {
           title: 'Keep Apply this mapping = Always on mail and displayName',
@@ -623,8 +623,8 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       },
       {
         issue: "Synced user in Target tenant cannot access a Target app even though they are a member of the source sync group",
-        cause: "Cross-Tenant Sync does not sync security groups; the user has not been placed into the Target app's assigned group.",
-        fix: "Map an identifier such as `extensionAttribute1` in the sync job and configure a **Dynamic User Group** in the Target tenant assigned to the application.",
+        cause: "The user has not been placed into the Target app's assigned group, because group sync is not set up (it needs ID Governance or Entra Suite) or the group is not in sync scope.",
+        fix: "Either add the security group to the sync scope (with group sync licensed and the scope set to Sync only assigned users and groups), or map an identifier such as `extensionAttribute1` in the sync job and configure a **Dynamic User Group** in the Target tenant assigned to the application.",
         verify: "Confirm the user appears as a member of the Target Dynamic User Group and succeeds in `SigninLogs` for that Target app.",
       },
       {
@@ -666,7 +666,7 @@ New-MgPolicyCrossTenantAccessPolicyPartner -BodyParameter @{
       },
       {
         heading: "How Pending Invite Cleanup and Auto-Applied Access Reviews Work Under the Hood",
-        body: "Every B2B invitation creates a user object with `userType = Guest` and `externalUserState = PendingAcceptance` until the recipient redeems the link, at which point `externalUserState` transitions to `Accepted`. Because Microsoft does not automatically expire unredeemed B2B invitations after 60 days, a scheduled Graph PowerShell job or Logic App queries `externalUserState eq 'PendingAcceptance'` and removes objects whose `createdDateTime` exceeds the SLA. For accepted guests, **Entra ID Access Reviews** targeting `All Microsoft 365 groups with guest users` automatically enroll every current and future Team. At review close, `Auto apply results to resource` executes decisions: denied guests can be removed from the group and optionally **blocked from signing in for 30 days, then deleted from the tenant**."
+        body: "Every B2B invitation creates a user object with `userType = Guest` and `externalUserState = PendingAcceptance` until the recipient redeems the link, at which point `externalUserState` transitions to `Accepted`. Because Microsoft does not automatically expire unredeemed B2B invitations after 60 days, a scheduled Graph PowerShell job or Logic App queries `externalUserState eq 'PendingAcceptance'` and removes objects whose `createdDateTime` exceeds the SLA. For accepted guests, **Entra ID Access Reviews** targeting `All Microsoft 365 groups with guest users` automatically enroll every current and future Team, and at review close `Auto apply results to resource` removes denied guests from those groups. The option to **block denied guests from signing in for 30 days, then delete them from the tenant** is only offered when the review uses **Select Teams + groups** with scope **Guest users only**, not for the All Microsoft 365 groups option."
       },
       {
         heading: "Key Concepts: Sponsors, Decision Helpers, and Soft-Block Quarantine",
