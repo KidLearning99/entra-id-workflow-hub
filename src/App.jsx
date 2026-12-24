@@ -185,7 +185,7 @@ export default function App() {
 
   const [selectedWorkflowId, setSelectedWorkflowId] = useState('CAB-00');
   const [searchTerm, setSearchTerm] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
   const [collapsedDomains, setCollapsedDomains] = useState({});
 
   const [activeTab, setActiveTab] = useState(() => firstTabFor(ALL_WORKFLOWS.find((w) => w.id === 'CAB-00')));
@@ -286,6 +286,7 @@ export default function App() {
   }, [selectedWorkflowId, currentStepIdx, activeTab]);
 
   const selectWorkflow = (id) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
     setScenarioFocus((f) => ({ ...f, id: null, index: 0 }));
     setSelectedWorkflowId(id);
     setActiveTab(firstTabFor(ALL_WORKFLOWS.find((w) => w.id === id)));
@@ -449,8 +450,8 @@ export default function App() {
       <aside
         aria-label="Runbook catalog"
         className={`${
-          sidebarOpen ? 'w-72 sm:w-80 border-r border-slate-200 dark:border-slate-800' : 'w-0 overflow-hidden border-r-0'
-        } shrink-0 sticky top-0 h-screen bg-white dark:bg-slate-900/75 flex flex-col transition-all duration-150`}
+          sidebarOpen ? 'w-72 sm:w-80 border-r border-slate-200 dark:border-slate-800 max-lg:shadow-2xl' : 'w-0 overflow-hidden border-r-0'
+        } shrink-0 sticky top-0 h-screen max-lg:fixed max-lg:left-0 max-lg:z-40 bg-white dark:bg-slate-900/75 flex flex-col transition-all duration-150`}
       >
         <div className="p-3.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
@@ -890,6 +891,8 @@ export default function App() {
                 key={`${wf.id}-${scenarioFocus.id === wf.id ? scenarioFocus.n : 0}`}
                 workflow={wf}
                 initialIndex={scenarioFocus.id === wf.id ? scenarioFocus.index : 0}
+                focusToken={scenarioFocus.id === wf.id ? scenarioFocus.n : 0}
+                onOpenScenario={openScenario}
               />
             </div>
           )}

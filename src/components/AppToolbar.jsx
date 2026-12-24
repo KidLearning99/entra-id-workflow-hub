@@ -14,7 +14,7 @@ export default function AppToolbar({ view, setView, theme, setTheme, textSize, s
   const sizeIdx = Math.max(0, TEXT_SIZES.indexOf(textSize));
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <nav aria-label="Choose a view" className="flex items-center rounded-lg border border-slate-700 bg-slate-900 p-0.5">
+      <nav aria-label="Choose a view" className="grid grid-cols-2 sm:flex sm:items-center w-full sm:w-auto rounded-lg border border-slate-700 bg-slate-900 p-0.5">
         {VIEWS.map((v) => {
           const Icon = v.icon;
           const active = view === v.id;
@@ -24,7 +24,7 @@ export default function AppToolbar({ view, setView, theme, setTheme, textSize, s
               type="button"
               onClick={() => setView(v.id)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium cursor-pointer transition-colors ${
+              className={`inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 active ? 'bg-sky-500/15 text-sky-300 border border-sky-500/40' : 'text-slate-300 hover:text-slate-100 border border-transparent'
               }`}
             >
