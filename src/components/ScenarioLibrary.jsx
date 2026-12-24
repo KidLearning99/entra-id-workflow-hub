@@ -4,6 +4,7 @@ import { ALL_WORKFLOWS, DOMAIN_DEFINITIONS } from '../data/allWorkflows.js';
 import { SCENARIO_LEVELS } from '../data/latestScenarios/index.js';
 import { LevelBadge, LEVEL_STYLES } from './EnterpriseScenariosTab.jsx';
 import { FormattedText, stripMarkdownMarkers } from './FormattedText.jsx';
+import { SERIES_NAMES, seriesParts, shortPartTitle } from './series.js';
 
 // A browsable list of the latest real-world scenarios across every runbook,
 // filterable by level (simple, intermediate, advanced) and by area.
@@ -60,6 +61,32 @@ export default function ScenarioLibrary({ onOpenScenario }) {
         </p>
         <p className="text-xs text-slate-400">Start with Simple if you are new. Advanced ones can affect many users, so plan and test them first.</p>
       </section>
+
+      {SERIES_NAMES.map((name) => {
+        const parts = seriesParts(name);
+        return (
+          <section key={name} aria-label={`${name} series`} className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-4 space-y-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-100">{name}: read these {parts.length} parts in order</h2>
+              <p className="text-xs text-slate-400">One made-up CRM, followed from the first request to the day it is switched off.</p>
+            </div>
+            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {parts.map((part, i) => (
+                <li key={`${part.workflowId}-${part.index}`}>
+                  <button type="button" onClick={() => onOpenScenario(part.workflowId, part.index)}
+                    className="w-full h-full text-left flex items-start gap-2.5 rounded-md border border-slate-800 bg-slate-950/60 hover:bg-slate-900 p-2.5 cursor-pointer">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-violet-500/20 text-violet-200 text-xs font-semibold flex items-center justify-center">{i + 1}</span>
+                    <span className="min-w-0 space-y-1">
+                      <span className="block text-sm text-slate-100 leading-snug">{shortPartTitle(part.sc.title)}</span>
+                      {part.sc.level && <LevelBadge level={part.sc.level} small />}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Filter by level" className="flex flex-wrap items-center gap-1.5">

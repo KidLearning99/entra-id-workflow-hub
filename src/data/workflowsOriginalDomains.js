@@ -911,7 +911,7 @@ Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/directo
             ['Joiner (Pre-Hire)', '`employeeHireDate` (-3 days)', 'Enable account + Email One-Time TAP to Manager + Assign baseline groups'],
             ['Mover (Dept Change)', '`department` / `jobTitle` change', 'Trigger Access Review on old dept packages + Notify new manager'],
             ['Leaver (Scheduled)', '`employeeLeaveDateTime` (UTC)', 'Disable user + `revokeSignInSessions` + Remove groups/teams + Strip licenses'],
-            ['Leaver (Immediate)', '`Run on demand` (<60s)', 'Immediate emergency execution of all Leaver offboarding tasks'],
+            ['Leaver (Immediate)', '`Run on demand` (starts straight away, up to 10 users)', 'Runs every Leaver task now for the users you pick, even if their leave date has not arrived'],
           ],
         },
       },

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { seriesParts, shortPartTitle } from './series.js';
 import {
   Building2,
   Target,
@@ -211,10 +212,19 @@ function Bullets({ items }) {
   );
 }
 
-export default function EnterpriseScenariosTab({ workflow, initialIndex = 0 }) {
+export default function EnterpriseScenariosTab({ workflow, initialIndex = 0, focusToken = 0, onOpenScenario }) {
   const scenarios = workflow.enterpriseScenarios || [];
   const [idx, setIdx] = useState(initialIndex);
   const [copied, setCopied] = useState(false);
+  const topRef = useRef(null);
+
+  // When a scenario is opened from Real Scenarios or a series link, bring it into view
+  // (the page otherwise opens at the top of the runbook, far above the scenario).
+  useEffect(() => {
+    if (!focusToken) return undefined;
+    const t = setTimeout(() => topRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [focusToken]);
 
   if (!scenarios.length) {
     return (
@@ -233,8 +243,16 @@ export default function EnterpriseScenariosTab({ workflow, initialIndex = 0 }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const parts = sc.series ? seriesParts(sc.series) : [];
+  const here = parts.findIndex((x) => x.workflowId === workflow.id && x.index === Math.min(idx, scenarios.length - 1));
+  const goPart = (part) => {
+    if (!part) return;
+    if (part.workflowId === workflow.id) setIdx(part.index);
+    else onOpenScenario?.(part.workflowId, part.index);
+  };
+
   return (
-    <div className="space-y-4">
+    <div ref={topRef} className="space-y-4 scroll-mt-4">
       {scenarios.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {scenarios.map((x, i) => (
@@ -243,7 +261,7 @@ export default function EnterpriseScenariosTab({ workflow, initialIndex = 0 }) {
               type="button"
               onClick={() => setIdx(i)}
               aria-pressed={i === idx}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border cursor-pointer transition-colors ${
+              className={`inline-flex max-w-full min-w-0 items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border cursor-pointer transition-colors ${
                 i === idx
                   ? 'bg-slate-800 text-white border-sky-500/40 font-medium'
                   : 'bg-slate-950/70 hover:bg-slate-900 text-slate-300 border-slate-800'
@@ -254,10 +272,41 @@ export default function EnterpriseScenariosTab({ workflow, initialIndex = 0 }) {
               </span>
               {x.isNew && <Sparkles className="w-3 h-3 text-violet-300" aria-label="New" />}
               {x.level && <LevelBadge level={x.level} small />}
-              <span className="truncate max-w-[260px]">{s(x.title)}</span>
+              <span className="truncate min-w-0 max-w-[260px]">{s(x.title)}</span>
             </button>
           ))}
         </div>
+      )}
+
+      {parts.length > 1 && here >= 0 && (
+        <nav aria-label={`${sc.series} series`} className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-100">
+              {sc.series} series · part {here + 1} of {parts.length}
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button type="button" disabled={here === 0} onClick={() => goPart(parts[here - 1])}
+                className="px-2.5 py-1 rounded-md text-xs border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-default">
+                Previous part
+              </button>
+              <button type="button" disabled={here === parts.length - 1} onClick={() => goPart(parts[here + 1])}
+                className="px-2.5 py-1 rounded-md text-xs border border-violet-500/40 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25 disabled:opacity-40 cursor-pointer disabled:cursor-default">
+                Next part
+              </button>
+            </div>
+          </div>
+          <ol className="flex flex-wrap gap-1.5">
+            {parts.map((part, i) => (
+              <li key={`${part.workflowId}-${part.index}`}>
+                <button type="button" onClick={() => goPart(part)} aria-current={i === here ? 'step' : undefined}
+                  title={shortPartTitle(part.sc.title)}
+                  className={`px-2 py-0.5 rounded text-xs border cursor-pointer ${i === here ? 'border-violet-400 bg-violet-500/25 text-white font-semibold' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'}`}>
+                  {i + 1}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
 
       <section className="rounded-lg border border-sky-500/25 bg-sky-500/5 p-4 space-y-2.5">
