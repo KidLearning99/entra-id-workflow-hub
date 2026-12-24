@@ -2,6 +2,7 @@ import { CA_LATEST_SCENARIOS } from './caScenarios.js';
 import { SAML_LATEST_SCENARIOS } from './samlScenarios.js';
 import { ENTRA_LATEST_SCENARIOS } from './entraScenarios.js';
 import { DESK_LATEST_SCENARIOS } from './deskScenarios.js';
+import { APP_LIFECYCLE_SCENARIOS } from './appLifecycleScenarios.js';
 
 export const SCENARIO_LEVELS = [
   { id: 'simple', label: 'Simple', blurb: 'Everyday tasks a new admin can do safely' },
@@ -15,4 +16,4 @@ function merge(...maps) {
   return out;
 }
 
-export const LATEST_SCENARIOS_BY_WORKFLOW = merge(CA_LATEST_SCENARIOS, SAML_LATEST_SCENARIOS, ENTRA_LATEST_SCENARIOS, DESK_LATEST_SCENARIOS);
+export const LATEST_SCENARIOS_BY_WORKFLOW = merge(CA_LATEST_SCENARIOS, SAML_LATEST_SCENARIOS, ENTRA_LATEST_SCENARIOS, DESK_LATEST_SCENARIOS, APP_LIFECYCLE_SCENARIOS);
